@@ -41,14 +41,15 @@ def ref_tool_runs(seg, t):
     query ran: [{event, query, done, rows, error, lookup}]. The window is the handler's start/complete lines (same
     event id), so calls of different agents in one segment are told apart."""
     flow, fn = t["tool"] + "_flow", t["fn"]
-    start = re.compile(r"Executing handler \[" + re.escape(flow) + r"\] for event Id \[([^\]]+)\]")
+    # Flogo 3.x logs the handler as <flow>.fgflow, 2.x as <flow>
+    start = re.compile(r"Executing handler \[" + re.escape(flow) + r"(?:\.fgflow)?\] for event Id \[([^\]]+)\]")
     lines, runs = seg.splitlines(), []
     for i, line in enumerate(lines):
         m = start.search(line)
         if not m:
             continue
-        end = next((j for j in range(i + 1, len(lines))
-                    if f"Handler [{flow}] for event id [{m.group(1)}] completed" in lines[j]), len(lines) - 1)
+        done = re.compile(r"Handler \[" + re.escape(flow) + r"(?:\.fgflow)?\] for event id \[" + re.escape(m.group(1)) + r"\] completed")
+        end = next((j for j in range(i + 1, len(lines)) if done.search(lines[j])), len(lines) - 1)
         w = lines[i:end + 1]
         resp = next((l for l in w if "SetAttr - name: response, value:" in l), "")
         lk = next((LOOKUP.search(l) for l in w if LOOKUP.search(l)), None)
