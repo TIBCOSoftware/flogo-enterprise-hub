@@ -8,6 +8,7 @@ LLM calls and produces a misleading transcript.
 |---|---|---|---|---|
 | 1 | `_rebuild/test_rules.py` | every rule function returns the right outcome/reason for each seeded case, using the **exact SQL** from `tool_spec.py` | PostgreSQL | seconds |
 | 2 | `validate_governed_apps.py` | the generated apps are wired right, and governed (G1–G11) | nothing running | seconds |
+| 2b | `fda` test tasks + `flogobuild test-app` | each flow, in isolation, returns the right outputs with the LLM / DB / email activities **mocked** | built app (flogobuild + Go) | seconds |
 | 3 | `_rebuild/mcp_smoke.py` | the rules hold at the MCP edge through the real Flogo runtime, with no LLM | MCP app running | seconds |
 | 3b | `_rebuild/a2a_smoke.py` | each A2A agent answers on its own port, calls its PostgreSQL reference tool, and uses text only the table holds | Agents app running (DEBUG log) + LLM key | ~1–3 min |
 | 4 | `_rebuild/chat_e2e.py` | the whole system: WebSocket → orchestrator → MCP + A2A → PostgreSQL, including adversarial turns | all 3 apps + LLM key | ~5–11 min |
@@ -86,6 +87,56 @@ Also run `fda cm -f <app>.flogo` for each app, because mapping refs and function
 Agents app, G10 requires every agent's tool flow to run a PostgreSQL `SELECT` (a `ref_<topic>()` read, no
 identity, no write), and the PostgreSQL parameter mappings must count as mapped in `fda cm` (about 7
 mappings per agent).
+
+## Step 2b: flow-level unit tests with mocks (required, Flogo 2.x and 3.x)
+
+Required for every app, on both Flogo 2.x and 3.x (same `fda` test tasks; 2.x keeps tests in
+`<App>.flogotest`, 3.x in `flows/<Flow>.fgtest` + `tests/<Suite>.fgtestsuite`, and 3.x ignores
+`--test-file`). It gives fast, LLM-free, DB-free proof of each flow's wiring and output shape; it does
+**not** replace Step 1 (the SQL rules) or Step 3 (the real runtime edge). **Per flow, create at least a
+success case (assert the specific outcome value, not just a non-empty reply), a blocked / negative case for
+every flow with a rule outcome (mock the 0-row write + the BLOCKED / NOT_FOUND / SESSION_INVALID readback, assert
+the reason code), and an error case (`MOCK_ON_ERR` on the DB / LLM activity) that asserts the flow's error
+handler reply** - `response.error` contains `SERVICE_UNAVAILABLE` and does not contain the raw error text
+(`string.contains(…) == false`; `!` is not supported). One case per flow is the floor, not the target. Put them in a
+suite, then run it with `flogobuild test-app` (needs flogobuild + Go; see the
+`flogo-unit-testing` skill for the full recipe and result check). **No saved test script or spec:** the
+agent writes the tests on the fly, per app, right after building it: list the flows with `fda dp`, ask
+`fda dt --flow <Flow>` what each flow and activity can be tested with, take sample inputs from the
+use case's own tools/seed data (or ask the user if a value can't be derived), mock the LLM / DB / email
+activities, assert on the flow outputs, then run the suite. Because it needs a build, it is part of the full ladder; a run scoped to "stop at step 2" (no binaries) skips it.
+**Flogo 3.x:** `test-app` needs one `.flogotest3` file: `flogobuild export deployment-app-file -a <App folder> -t -o
+<dir>` writes it (with `<App>.flogo3`). Start the Agents app before running the orchestrator's suite - its engine
+resolves the A2A agent cards at start-up. A mocked activity cannot also carry an assertion and a case with no
+assertion fails to run, so the orchestrator's cases assert on the error handler's `WriteErrorReply` / flow errors.
+Governed-app specifics:
+
+```bash
+fda ctc <Case> <Flow> "<what it proves>" '{"toolParams":{...}}' -f <app>   # flow inputs
+fda cmock <Case> <PostgresActivity> MOCK_ON_OP '{"Output":{"records":[...]}}' -f <app>   # mock the DB read
+fda cmock <Case> <PostgresActivity> MOCK_ON_ERR '{"message":"db down"}' -f <app>          # error-path case
+fda skip  <Case> <Activity> -f <app>        # skip an activity that has no outputs (e.g. a log)
+fda cass  <Case> flowOutputs ASSERT_ON_OP <Name> '$.data != ""' -f <app>
+fda cts <Suite> -f <app> && fda ats <Case> <Suite> -f <app>
+```
+
+The remaining test tasks, for fixing or reshaping tests without rebuilding them (all take `-f <app>`):
+
+```bash
+fda ctf [<Flow> (3.x)]                  # create the test file explicitly (other test tasks create it on demand)
+fda utc  <Case> --name <new> --description "<d>"   # rename / re-describe a case
+fda cptc <Case> <NewCase>               # copy a case (e.g. reuse its inputs for an error-path variant)
+fda rass <Case> flowOutputs|<Activity> <AssertionName>   # remove an assertion
+fda rmock <Case> flowInputs|<Activity>  # remove a mock or the flow inputs
+fda rtm  <Case> flowOutputs|<Activity>  # reset an activity / flowOutputs back to Execute (default)
+fda rtcs <Case> <Suite>                 # take a case out of a suite
+fda rtc  <Case>                         # delete a case (and from all suites)
+fda rts  <Suite>                        # delete a suite (its cases are kept)
+```
+
+Mock the LLM, `#sendmail` and any write activity so the test never spends tokens, sends mail or
+mutates data. Good cases: a blocked write (the rule returns 0 rows → flow reports "not permitted"), an
+empty read, and, if the flow has an error handler, a `MOCK_ON_ERR` case asserting the handler's reply.
 
 ## Step 3: MCP smoke
 

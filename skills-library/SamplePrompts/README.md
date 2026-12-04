@@ -194,4 +194,28 @@ Use these as templates for rapid app creation, noting any manual post-prompt ste
 > - Return the mapped response with HTTP status 200.
 > - Don't update files manually, use fda only.
 
+---
+
+## Sample Prompt 15 — REST + PostgreSQL API with Error Handling, Password Property and Unit Tests
+
+**Prompt:**
+
+> - Create a Flogo app called "BookStoreApi" with a REST API on port 9090: GET `/books/{isbn}` returns one book and POST `/books` adds a book, using a PostgreSQL table `books` (isbn, title, author, price).
+> - Store the database connection details as app properties; the database password must be a password-type app property, not a plain string.
+> - Add an error handler to every flow that returns HTTP 500 with the fixed message "Service unavailable, please try again later" and never exposes the raw database error.
+> - Create unit tests for every flow: a success case, a not-found / invalid-input case, and a database-error case that checks the error handler's response (mock the database). Run them and show the results.
+> - Don't update files manually, use fda only.
+
+---
+
+## Sample Prompt 16 — Invoke REST Service with Error Handling and Unit Tests
+
+**Prompt:**
+
+> - Create a Flogo app called "WeatherProxy" with a REST API GET `/weather/{city}` that calls an external weather REST service and returns its response.
+> - Store the external API key as a password-type app property and send it as a header.
+> - Add an error handler to the flow that returns HTTP 502 with the fixed message "Weather service unavailable" when the external call fails, without exposing the raw error.
+> - Create unit tests: a success case (mock the REST call with sample weather data) and an error case (mock the REST call failing) that checks the error handler's response. Run them and show the results.
+> - Don't update files manually, use fda only.
+
 

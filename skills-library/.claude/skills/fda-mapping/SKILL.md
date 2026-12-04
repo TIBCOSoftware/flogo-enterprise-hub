@@ -37,7 +37,7 @@ The allow-list lives on each activity's FCon entry as `mappableFields: string[]`
 
 ## Source syntax (what you can map FROM)
 
-Five kinds of right-hand-side. Always prefix with `=` to mark a value as an expression rather than a literal:
+Six kinds of right-hand-side. Always prefix with `=` to mark a value as an expression rather than a literal:
 
 | Source | Syntax | Notes                                                                                                                                                                                                                                                                                       |
 |---|---|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -45,6 +45,7 @@ Five kinds of right-hand-side. Always prefix with `=` to mark a value as an expr
 | Flow context var | `=$flowctx["Name"]` | Eight canonical names: `AppName`, `AppVersion`, `FlowId`, `FlowName`, `ParentFlowId`, `ParentFlowName`, `SpanId`, `TraceId`                                                                                                                                                                 |
 | Upstream activity output | `=$activity[Name].output.<field>` | `Name` must be a task that runs upstream of the target activity (validated by `cm`)                                                                                                                                                                                                         |
 | Loop iterator (inside `@foreach` only) | `=$loop[<iterName>].<field>` | `<iterName>` must match the `--as` name of an enclosing `@foreach` scope                                                                                                                                                                                                                    |
+| Error (error handlers only) | `=$error.<field>` | Valid only on activities inside a flow's **Error Handler** (`fda ca … --errorHandler`). Fields: `message`, `activity`, `activityType`, `category`, `code`, `data`. In a main-flow `error`-link branch use `$error[<FailedTask>].<field>` instead (see Designer-only rules). |
 | Function call | `=string.concat("a","b")`, `=utils.uuid()`, … | **Always qualify with the package name** — bare calls like `length()` or `uuid()` are rejected by `mm` (codes `FUNCTION_AMBIGUOUS` for multi-package matches, `FUNCTION_NOT_QUALIFIED` for unique matches). Function package import is auto-added when the value is set via `make-mapping`. |
 
 Literals (no `=`) are written verbatim. Use `--type number` / `--type boolean` to coerce.
@@ -390,7 +391,7 @@ The engine accepts each of these, so a build, `cm` and API tests all pass, but t
 |---|---|---|
 | Settings fields (trigger and handler settings, Invoke REST `Uri`) take a literal or one whole property binding, never an expression. The designer drops the expression. | `=string.concat($property["Base"], "/api/workorders")` | `=$property["WorkOrdersURL"]` with value `http://host/api/workorders` |
 | In an `error`-link branch, scope `$error` to the failed task. Plain `$error.<field>` belongs to the flow's **Error Handler** tab. | `=string.concat("Failed: ", $error.message)` | `=string.concat("Failed: ", $error[GetForecast].message)` |
-| A password field (the MCP Server trigger **Secret** / `authToken`, `#sendmail` `Password`) must bind to a property whose value starts with `SECRET:`. The property type stays `string`: type `password` stops the engine (`unknown type: password`). A plain value shows *"Type of field … (password) differs from the bound app property … (string)"*. | `fda cap MCP.ApiKey string my-key -f "$FILE"` | `SECRET=$(flogo_encrypt my-key) && fda cap MCP.ApiKey string "$SECRET" -f "$FILE"` — `flogo_encrypt` is defined in the `fda` skill, "Things to avoid"; it extracts the `cipherText` from the CLI's JSON output |
+| A password field (the MCP Server trigger **Secret** / `authToken`, `#sendmail` `Password`) must bind to a property whose value starts with `SECRET:`. Create that property with type `password`; `fda` encrypts it to `SECRET:…` exactly as the designer does. A plain `string` value shows *"Type of field … (password) differs from the bound app property … (string)"*. | `fda cap MCP.ApiKey string my-key -f "$FILE"` | `printf '%s' "my-key" \| fda cap MCP.ApiKey password --valueFromStdin -f "$FILE"` — stdin keeps the secret off the command line. Older `fda` without the `password` type: encrypt with `flogo-vscode-cli secret encrypt -p <value>` and `cap … string "<cipherText>"` |
 
 ## Auto-managed function imports + always-qualified rule
 

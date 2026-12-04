@@ -532,6 +532,8 @@ Everything else is identical to this skill's
 | Temperature | `sa … temperature 0 --type number` | 0 = omitted; see runtime-gotchas.md §2 |
 | redactSensitiveData | `false` on the orchestrator, `true` on sub-agents | the PII filter masks the identifier and code the user must send |
 | Empty property | `app.cap_empty(name)` | `cap ""` writes the literal `New_value` |
+| Secrets (DB password, LLM API key, email password, MCP token) | `app.cap_password(name, value)` = `cap <name> password --valueFromStdin` | stored as `SECRET:…` like the designer; `cap … string` stores clear text. The PostgreSQL `password` and LLM `apiKey` fields are password-display fields and bind cleanly (verified at runtime) |
+| Error handler on every flow | MCP tool: `app.error_return(flow, "response.mapping.error", '=string.concat("SERVICE_UNAVAILABLE: … (", $error.activity, ") …")')`; agent tool: `app.error_return(flow, "response.mapping.data", <empty-guide JSON literal>)`; orchestrator: `ca <flow> WriteErrorReply act_websocket_wswritedata … --errorHandler` + map a fixed apology and `=$flow.wsconnection` | a DB / LLM failure otherwise fails the tool call or leaves the chat silent. Never surface `$error.message` (SQL / provider details); never claim nothing changed. Test each with a `MOCK_ON_ERR` case |
 
 `templates/_rebuild/fda_common.py` has the `App` helper, with `bake_pg`, `conn_ref`, `assert_conn`,
 `cap_empty`, `postgres_connection` and `llm_connection`. Copy it into `<UseCase>/_rebuild/` and set
