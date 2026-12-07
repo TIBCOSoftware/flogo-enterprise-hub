@@ -21,6 +21,7 @@ Build and deploy **MCP servers** with **TIBCO Flogo® 3** — the low-code way t
 | 9 | [MCP JWT Scope Access Control](./MCP_JWT_Scope_Access_Control/) | JWT Scope + TokenInfo | Healthcare patient records with per-tool JWT scope enforcement and enhanced tokenInfo claims (iss, sub, aud, name, email) for audit logging |
 | 10 | [MCP Structured Content & Annotations](./MCP_Structured_Content_And_Annotations/) | Structured Content + Annotations | E-commerce orders with Tool Output Schema, structuredContent mapping, and audience/priority annotations |
 | 11 | [MCP Client Activity](./MCP_Client_Activity/) | MCP Client Activity | MCP Gateway pattern — an MCP server that uses mcpclient activities to call tools on backend MCP servers |
+| 12 | [MCP OAuth 2.0 Access Control](./MCP_OAuth2_Access_Control/) | OAuth 2.0 + Keycloak | Healthcare patient records secured with OAuth 2.0: JWKS (RS256) validation, issuer and audience checks, and server-level plus per-tool scopes, using Keycloak as the identity provider |
 
 ---
 
@@ -38,6 +39,7 @@ Build and deploy **MCP servers** with **TIBCO Flogo® 3** — the low-code way t
 8. **JWT Scope Access Control** — Protect tools with JWT scopes and use tokenInfo for audit logging
 9. **Structured Content & Annotations** — Return typed JSON alongside text, control audience visibility
 10. **MCP Client Activity** — Use Flogo as an MCP client to call tools on other MCP servers
+11. **OAuth 2.0 Access Control** — Replace the shared JWT secret with an external identity provider (Keycloak): JWKS validation, issuer/audience checks and a server-level scope gate
 
 ---
 
@@ -47,6 +49,7 @@ Build and deploy **MCP servers** with **TIBCO Flogo® 3** — the low-code way t
   - For more information, refer to the [MCP Connector documentation](https://docs.tibco.com/pub/flogo/latest/doc/html/Default.htm#connectors/mcp/mcp-overview.htm)
 - **AI Agent client** for testing: [Claude Desktop](https://claude.ai/download), GitHub Copilot in VS Code, or any MCP-compatible client
 - **TLS certificates** (required only for the Auth sample)
+- **Docker** to run Keycloak (required only for the OAuth 2.0 Access Control sample)
 
 ## Quick Start
 
