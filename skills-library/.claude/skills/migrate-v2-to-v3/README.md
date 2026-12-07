@@ -121,11 +121,3 @@ It works in two modes and picks the right one itself:
 | `references/` | V2 to V3 API mapping, before and after examples, and the optional Go port mapping |
 | `templates/` | Config files copied into your project |
 | `scripts/check-literals.mjs` | Checks that string and regex literals were not altered |
-
-## Limitations
-
-- It migrates the **UI and build tooling**. Go behaviour is not changed or tested beyond building it and comparing
-  it with the baseline taken at the start.
-- It cannot verify that your Flogo runtime provides the `@tibcosoftware/*` modules at load time. Test the built
-  contribution in Flogo 3.x before you release it.
-- Review the diff. The assistant is careful, but you own the result.
