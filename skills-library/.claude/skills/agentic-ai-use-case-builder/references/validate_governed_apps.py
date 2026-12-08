@@ -23,8 +23,12 @@ integrity, password fields, A2A toolParams) and then the governance checks this 
                      and one verified identity), and any $flow.headers["X"] it reads is declared in the schema.
   G8 MCP HINTS       MCP tool hints (readOnly/destructive/idempotent/openWorld) are real JSON booleans, and
                      readOnlyToolHint=true never sits on a tool whose flow writes.
-  G9 SECRETS         no real-looking API key (sk-...) and no non-placeholder DB password in app properties.
-                     Pass --local to downgrade G9 to a warning for a scratch build that needs real values.
+  G9 SECRETS         no real-looking API key (sk-...), no non-placeholder DB password, and no LIVE encrypted secret
+                     in app properties (every 3.x profile too) or anywhere else in the app. A `SECRET:` value is
+                     encryption, not scrubbing - it decrypts with flogo-vscode-cli - so it passes only if it decrypts
+                     to a placeholder/dummy (empty, SET_YOUR_..., ...REPLACE..., dummy). If it cannot be verified
+                     (flogo-vscode-cli not found / not decryptable) it is an error. Pass --local to downgrade G9 to
+                     a warning for a scratch build that needs real values.
   G10 A2A SERVERS    every AI Agent trigger (#agent / #tr_agent) with agentType "A2A Server" has >= 1 Tool handler,
                      and the agent ports (resolved from their app properties) are unique within the app. With ZERO
                      Tool handlers the runtime silently starts it as a Local Agent and never opens its port, so the
@@ -55,6 +59,35 @@ BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "validate_flogo_
 sys.path.insert(0, os.path.dirname(BASE))
 from validate_flogo_apps import load_app, is_3x              # 2.x .flogo JSON or 3.x merged project view
 PASSWORD_PLACEHOLDERS = {"", "SET_YOUR_DB_PASSWORD"}
+_PLACEHOLDER_PLAIN = re.compile(r"^\s*$|^SET_YOUR_|REPLACE|^(dummy|placeholder|changeme)\b", re.I)
+_decrypt_cache = {}
+
+def _vscode_cli():
+    """flogo-vscode-cli (ships next to fda in the Flogo VS Code extension): env DESIGN_FLOGO_VSCODE_CLI_LOCATION >
+    next to $FDA > the installed extensions. None when it cannot be found."""
+    import glob
+    exe = "flogo-vscode-cli.exe" if os.name == "nt" else "flogo-vscode-cli"
+    loc = os.environ.get("DESIGN_FLOGO_VSCODE_CLI_LOCATION", "").strip('"')
+    if loc: return loc if os.path.isfile(loc) else os.path.join(loc, exe)
+    fda = os.environ.get("FDA", "").strip('"')
+    if fda and os.path.isfile(os.path.join(os.path.dirname(fda), exe)): return os.path.join(os.path.dirname(fda), exe)
+    home = os.path.expanduser("~")
+    hits = [h for d in (".vscode", ".vscode-insiders", ".vscode-server") for pat in ("tibco.flogo-2.*", "tibco.flogo3-*")
+            for h in glob.glob(os.path.join(home, d, "extensions", pat, "bin", exe))]
+    return max(hits, key=os.path.getmtime) if hits else None
+
+def secret_state(cipher):
+    """'dummy' (decrypts to a placeholder), 'live' (decrypts to a real value) or 'unverifiable'. Never prints the plaintext."""
+    if cipher in _decrypt_cache: return _decrypt_cache[cipher]
+    state, cli = "unverifiable", _vscode_cli()
+    if cli:
+        try:
+            r = subprocess.run([cli, "secret", "decrypt", "-c", cipher], capture_output=True, text=True, timeout=60)
+            plain = json.loads(r.stdout).get("plainTexts", {}).get(cipher)
+            if plain is not None: state = "dummy" if _PLACEHOLDER_PLAIN.search(plain) else "live"
+        except (OSError, ValueError, subprocess.SubprocessError): pass
+    _decrypt_cache[cipher] = state
+    return state
 BAD_PROMPT = [
     (r"filter (the )?(results|rows|records) (yourself|by)", "tells the model to filter rows - scope them in SQL"),
     (r"only (show|return|mention) (the )?(rows|records|results) (for|belonging|where)", "model-side row filtering"),
@@ -184,11 +217,23 @@ def check(path, local):
             with open(fgprops, encoding="utf-8") as fh:
                 profiles = json.load(fh).get("data", {}).get("profiles", {})
             values += [(n, v, f"profile '{prof}' property") for prof, vals in profiles.items() for n, v in vals.items()]
+    # secrets held as literals elsewhere in the app (connections, trigger/activity settings), not just properties
+    values += [(f"<literal #{i}>", sv, "app value") for i, sv in enumerate(
+        walk({k: v for k, v in d.items() if k != "properties"})) if sv.startswith("SECRET:")]
     for name, v, where in values:
         v = str(v)
         if re.search(r"sk-(?!REPLACE)[A-Za-z0-9_-]{20,}", v):
             sec.append(f"G9 {where} {name}: real-looking API key - scrub to sk-REPLACE-WITH-YOUR-OPENAI-KEY")
-        if name.lower().endswith("password") and v not in PASSWORD_PLACEHOLDERS and not v.startswith("SECRET:"):
+        if v.startswith("SECRET:"):
+            st = secret_state(v)
+            if st == "live":
+                sec.append(f"G9 {where} {name}: live encrypted secret - encryption is not scrubbing (it decrypts with "
+                           f"flogo-vscode-cli); replace it with a placeholder (SET_YOUR_DB_PASSWORD / "
+                           f"sk-REPLACE-WITH-YOUR-OPENAI-KEY) or re-`cap` a dummy value as a password property")
+            elif st == "unverifiable":
+                sec.append(f"G9 {where} {name}: encrypted secret could not be verified as a dummy (flogo-vscode-cli not "
+                           f"found - set DESIGN_FLOGO_VSCODE_CLI_LOCATION - or not decryptable); scrub it to a placeholder")
+        elif name.lower().endswith("password") and v not in PASSWORD_PLACEHOLDERS:
             sec.append(f"G9 {where} {name}: non-placeholder password - scrub to SET_YOUR_DB_PASSWORD")
     return errs, warns
 

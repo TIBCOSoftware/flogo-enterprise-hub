@@ -339,15 +339,22 @@ build the exes in a scratch folder outside the repo â†’ step 3 `mcp_smoke.py` â†
 request to build binaries. Otherwise, stop at step 2 and say so.
 
 **Step 2b (flow unit tests) is part of the full ladder and must be thorough, not one token case per flow.** For
-**every** flow, with the PostgreSQL / LLM / email activities mocked, create at least:
+**every** flow, with the PostgreSQL / LLM / email activities mocked, create at least (the **orchestrator** is the one
+exception - see the note below the list):
 - a **success** case - assert the specific outcome field and value the flow returns (e.g. `PROPOSED` and the
   `action_id`), not only that the response is non-empty;
 - a **blocked / negative** case for every flow with a rule outcome (guarded writes, proposals, decisions, scoped
   reads): mock the 0-row write and the BLOCKED / NOT_FOUND / SESSION_INVALID readback, assert the reason code;
-- an **error** case (`MOCK_ON_ERR` on the DB / LLM activity) asserting the **error handler's** reply
-  (`response.error` contains `SERVICE_UNAVAILABLE`, and `string.contains(..., "<raw error text>") == false` -
-  negation with `!` is not supported). The orchestrator's error case asserts on `WriteErrorReply` (skip the
-  socket write in the main path).
+- an **error** case (`MOCK_ON_ERR` on the DB / LLM / email activity) asserting the **error handler's** reply, which
+  differs per app (assert what that app's handler actually returns - see rule 9):
+  - **MCP tool flows:** `response.error` contains `SERVICE_UNAVAILABLE`, and `string.contains(..., "<raw error text>") == false`
+    (negation with `!` is not supported);
+  - **A2A reference-tool flows:** the handler returns an empty guide in `response.data` (no `response.error`), so
+    assert `response.data` contains `reference guide unavailable` and does not contain the raw error text;
+  - **Orchestrator:** assert on `WriteErrorReply` (error case only; skip the socket write in the main path).
+- **Orchestrator exception:** it has no flow outputs, and with the AI Agent mocked and the socket write skipped nothing
+  else on the success path can carry an assertion, so it gets the **error case only** at unit level. Its success path
+  is proven by the chat end-to-end test (Step 4) - do not invent a success assertion for it.
 A mocked activity cannot also carry an assertion, and a case without any assertion fails to run - pick what each
 case asserts on accordingly. Report the case count per app and per type (success / blocked / error).
 **Flogo 3.x:** get the test file with `flogobuild export deployment-app-file -a <App folder> -t -o <dir>` (writes

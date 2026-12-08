@@ -194,7 +194,7 @@ fda cm -f <app>
 | `remove-schema` | `rs` | Remove a schema | `fda rs <schema-name>` |
 | `create-spec` | `csp` | Create an API specification | `fda csp <spec-name> <spec-json> [--specFile <path>]` |
 | `remove-spec` | `rsp` | Remove a spec | `fda rsp <spec-name>` |
-| `create-app-property` | `cap` | Create an application property | `fda cap <[group.]name> <type(string\|number\|boolean\|password)> <value> [--valueFromStdin]` |
+| `create-app-property` | `cap` | Create an application property | `fda cap <[group.]name> <type(string\|number\|boolean\|password)> <value>` **or** `… \| fda cap <[group.]name> <type> --valueFromStdin` (value piped in, positional `<value>` **omitted** — a positional value stays visible in argv/shell history, so use stdin for passwords) |
 | `remove-app-property` | `rap` | Remove an application property | `fda rap <[group.]name>` |
 
 ### connectivity

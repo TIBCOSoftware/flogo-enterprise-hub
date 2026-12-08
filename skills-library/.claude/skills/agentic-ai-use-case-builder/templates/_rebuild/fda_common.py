@@ -175,7 +175,10 @@ class App:
         """Create a `password`-typed app property. fda encrypts it to SECRET:... (the way the designer stores it),
         so password-typed connector fields (PostgreSQL Password, LLM API Key, #sendmail Password, MCP trigger authToken)
         bind with no wrongTypeProp. The value is piped via stdin so it never appears on the command line / in shell
-        history. EVERY secret (DB password, API key, email password, tokens) goes through this - never `cap ... string`."""
+        history. EVERY secret (DB password, API key, email password, tokens) goes through this - never `cap ... string`.
+        NOTE: encryption is NOT scrubbing - the SECRET:... value decrypts with flogo-vscode-cli. Before publishing,
+        `rap` + re-`cap` each of these with a placeholder (SET_YOUR_DB_PASSWORD, sk-REPLACE-WITH-YOUR-OPENAI-KEY);
+        validate_governed_apps.py G9 (without --local) rejects any SECRET: that does not decrypt to a placeholder."""
         self.fda("cap", name, "password", "--valueFromStdin", stdin=value)
 
     def error_return(self, flow, mapping_path, message_expr, task="ErrorReturn"):

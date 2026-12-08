@@ -93,12 +93,15 @@ mappings per agent).
 Required for every app, on both Flogo 2.x and 3.x (same `fda` test tasks; 2.x keeps tests in
 `<App>.flogotest`, 3.x in `flows/<Flow>.fgtest` + `tests/<Suite>.fgtestsuite`, and 3.x ignores
 `--test-file`). It gives fast, LLM-free, DB-free proof of each flow's wiring and output shape; it does
-**not** replace Step 1 (the SQL rules) or Step 3 (the real runtime edge). **Per flow, create at least a
+**not** replace Step 1 (the SQL rules) or Step 3 (the real runtime edge). **Per flow (the orchestrator is the exception, see below), create at least a
 success case (assert the specific outcome value, not just a non-empty reply), a blocked / negative case for
 every flow with a rule outcome (mock the 0-row write + the BLOCKED / NOT_FOUND / SESSION_INVALID readback, assert
-the reason code), and an error case (`MOCK_ON_ERR` on the DB / LLM activity) that asserts the flow's error
-handler reply** - `response.error` contains `SERVICE_UNAVAILABLE` and does not contain the raw error text
-(`string.contains(…) == false`; `!` is not supported). One case per flow is the floor, not the target. Put them in a
+the reason code), and an error case (`MOCK_ON_ERR` on the DB / LLM / email activity) that asserts the flow's error
+handler reply**, which differs per app: an **MCP** tool flow returns `response.error` containing `SERVICE_UNAVAILABLE`;
+an **A2A** reference-tool flow returns an empty guide in `response.data` (no `response.error`), so assert
+`response.data` contains `reference guide unavailable`; the **orchestrator** asserts on `WriteErrorReply` (error case only - see below). In every
+case also assert the raw error text is absent (`string.contains(…) == false`; `!` is not supported). One case per
+flow is the floor, not the target. Put them in a
 suite, then run it with `flogobuild test-app` (needs flogobuild + Go; see the
 `flogo-unit-testing` skill for the full recipe and result check). **No saved test script or spec:** the
 agent writes the tests on the fly, per app, right after building it: list the flows with `fda dp`, ask
@@ -108,15 +111,20 @@ activities, assert on the flow outputs, then run the suite. Because it needs a b
 **Flogo 3.x:** `test-app` needs one `.flogotest3` file: `flogobuild export deployment-app-file -a <App folder> -t -o
 <dir>` writes it (with `<App>.flogo3`). Start the Agents app before running the orchestrator's suite - its engine
 resolves the A2A agent cards at start-up. A mocked activity cannot also carry an assertion and a case with no
-assertion fails to run, so the orchestrator's cases assert on the error handler's `WriteErrorReply` / flow errors.
+assertion fails to run. The orchestrator has no flow outputs, and with the AI Agent mocked and the socket write skipped
+nothing on its success path can carry an assertion, so **at unit level it gets the error case only** (assert on the error
+handler's `WriteErrorReply`). Its success path is proven by the chat end-to-end test (Step 4).
 Governed-app specifics:
 
 ```bash
-fda ctc <Case> <Flow> "<what it proves>" '{"toolParams":{...}}' -f <app>   # flow inputs
+# flow inputs differ per app - use the shape the flow actually reads:
+fda ctc <Case> <Flow> "<what it proves>" '{"arguments":{...}}'  -f <app>   # MCP tool flow  ($flow.arguments.<name>)
+fda ctc <Case> <Flow> "<what it proves>" '{"toolParams":{...}}' -f <app>   # A2A reference-tool flow  ($flow.toolParams.<name>)
+fda ctc <Case> <Flow> "<what it proves>" '{"content":"<user message>"}' -f <app>   # orchestrator  ($flow.content; wsconnection is not needed - mock/skip the socket write)
 fda cmock <Case> <PostgresActivity> MOCK_ON_OP '{"Output":{"records":[...]}}' -f <app>   # mock the DB read
 fda cmock <Case> <PostgresActivity> MOCK_ON_ERR '{"message":"db down"}' -f <app>          # error-path case
 fda skip  <Case> <Activity> -f <app>        # skip an activity that has no outputs (e.g. a log)
-fda cass  <Case> flowOutputs ASSERT_ON_OP <Name> '$.data != ""' -f <app>
+fda cass  <Case> flowOutputs ASSERT_ON_OP <Name> '$.response.data != ""' -f <app>   # tool flows output {response:{data,error}}
 fda cts <Suite> -f <app> && fda ats <Case> <Suite> -f <app>
 ```
 
@@ -126,9 +134,10 @@ The remaining test tasks, for fixing or reshaping tests without rebuilding them 
 fda ctf [<Flow> (3.x)]                  # create the test file explicitly (other test tasks create it on demand)
 fda utc  <Case> --name <new> --description "<d>"   # rename / re-describe a case
 fda cptc <Case> <NewCase>               # copy a case (e.g. reuse its inputs for an error-path variant)
-fda rass <Case> flowOutputs|<Activity> <AssertionName>   # remove an assertion
-fda rmock <Case> flowInputs|<Activity>  # remove a mock or the flow inputs
-fda rtm  <Case> flowOutputs|<Activity>  # reset an activity / flowOutputs back to Execute (default)
+fda rass <Case> <Target> <AssertionName>   # remove an assertion
+fda rmock <Case> <Target>  # remove a mock or the flow inputs
+fda rtm  <Case> <Target>  # reset an activity / flowOutputs back to Execute (default)
+# <Target> is ONE word: an activity name, or the literal flowOutputs (rass, rtm) / flowInputs (rmock)
 fda rtcs <Case> <Suite>                 # take a case out of a suite
 fda rtc  <Case>                         # delete a case (and from all suites)
 fda rts  <Suite>                        # delete a suite (its cases are kept)

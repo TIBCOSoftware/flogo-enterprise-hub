@@ -101,12 +101,14 @@ fda ats <case> <SuiteName> -f <app>          # repeat per case
 |---|---|
 | Rename / re-describe a case | `fda utc <case> --name <new> --description "<d>" -f <app>` |
 | Copy a case (e.g. reuse inputs for an error-path variant) | `fda cptc <case> <newCase> -f <app>` |
-| Remove an assertion | `fda rass <case> flowOutputs\|<Activity> <assertionName> -f <app>` |
-| Remove a mock / flow inputs | `fda rmock <case> flowInputs\|<Activity> [--path a.b] -f <app>` |
-| Reset an activity / flowOutputs to Execute (default) | `fda rtm <case> flowOutputs\|<Activity> -f <app>` |
+| Remove an assertion | `fda rass <case> <Target> <assertionName> -f <app>` |
+| Remove a mock / flow inputs | `fda rmock <case> <Target> [--path a.b] -f <app>` |
+| Reset an activity / flowOutputs to Execute (default) | `fda rtm <case> <Target> -f <app>` |
 | Take a case out of a suite | `fda rtcs <case> <SuiteName> -f <app>` |
 | Delete a case (and from all suites) | `fda rtc <case> -f <app>` |
 | Delete a suite (cases kept) | `fda rts <SuiteName> -f <app>` |
+
+`<Target>` is a single word: an activity name, or the literal `flowOutputs` (for `rass` / `rtm`) or `flowInputs` (for `rmock`). Never write the alternatives with a `|` in a real command — the shell would treat it as a pipe.
 
 ### Step 6 — Verify the test file
 
@@ -118,7 +120,23 @@ This prints the test suites, test cases, flow inputs, mocks and assertions for v
 
 ### Step 7 — Run the test suite
 
-> 2.x arguments shown. For a 3.x project run `flogobuild test-app --help` once to confirm the flags for your flogobuild version (the app is the project folder; tests are read from it, so there is no `.flogotest` argument).
+**Flogo 2.x** — `-a` is the `.flogo` file and `-f` is the `<AppName>.flogotest` that `fda` wrote (command below).
+
+**Flogo 3.x** — `test-app` needs one exported test file, so export it from the project folder first, then pass it with `-f`
+(the app, `-a`, is the project folder):
+
+```bash
+# 1. export <AppName>.flogo3 + <AppName>.flogotest3 from the project folder
+"<FLOGOBUILD_PATH>" export deployment-app-file -a <AppFolder> -t -c <FLOGOBUILD_CONTEXT_NAME> -o <ExportDir>
+# 2. run the suite against the exported test file
+"<FLOGOBUILD_PATH>" test-app -c <FLOGOBUILD_CONTEXT_NAME> -a <AppFolder> -f <ExportDir>/<AppName>.flogotest3 \
+  -t <TestSuiteName> -d <OUTPUT_DIRECTORY> -o <AppName>.testresult
+```
+
+Re-export after every change to the tests. An orchestrator's test engine resolves its A2A agent cards at start-up,
+so start the Agents app before running the orchestrator's suite.
+
+2.x command:
 
 ```bash
 "<FLOGOBUILD_PATH>" test-app \
@@ -132,8 +150,8 @@ This prints the test suites, test cases, flow inputs, mocks and assertions for v
 
 **Parameters:**
 - `-c` — Flogobuild context name
-- `-a` — The Flogo application file
-- `-f` — The test file (.flogotest)
+- `-a` — The Flogo application (2.x: the `.flogo` file; 3.x: the project folder)
+- `-f` — The test file (2.x: `.flogotest`; 3.x: the exported `.flogotest3`)
 - `-t` — Comma-separated list of test suites to run
 - `-d` — Output directory for test results (**must be an absolute path** on Windows, e.g. `<absolute-path-to>/test-results` — for example resolve `<FLOGO_APPS_DIR>/../test-results` to its absolute path)
 - `-o` — Output filename for the test result (flogobuild appends `.testresult` extension automatically)
