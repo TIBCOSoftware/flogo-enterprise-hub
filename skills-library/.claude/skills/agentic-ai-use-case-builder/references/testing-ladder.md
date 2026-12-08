@@ -113,7 +113,9 @@ activities, assert on the flow outputs, then run the suite. Because it needs a b
 engine resolves the A2A agent cards at start-up. A mocked activity cannot also carry an assertion and a case with no
 assertion fails to run. The **orchestrator gets no unit-level cases**: it has no flow outputs, and both its socket
 writes (the main write and `WriteErrorReply`) are activities with no output, so neither can carry an assertion. Its
-success and error behaviour are proven by the chat end-to-end test (Step 4). (Unit-testing it would first need an
+success path is covered by the chat end-to-end test (Step 4); the error handler's fixed apology is not exercised by
+the shared `chat_e2e.py` - check it by hand once (stop the MCP server or break the LLM key, send a message, expect
+the apology with no raw error text on the same socket) or add a forced-failure case. (Unit-testing it would first need an
 exposed output - a flow output or a mapper carrying the reply / error text - and both socket writes skipped; the
 builder does not do that.)
 Governed-app specifics:

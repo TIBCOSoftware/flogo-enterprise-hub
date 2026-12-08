@@ -354,8 +354,10 @@ exception - see the note below the list):
   - **Orchestrator:** no unit-level error case either (see the exception below).
 - **Orchestrator exception:** no unit-level cases at all. It has no flow outputs, and both its socket writes (the main
   `WebsocketWriteData` and `WriteErrorReply`) are activities with no output, so neither can carry an assertion - and a
-  case without any assertion fails to run. Its success and error behaviour are proven by the chat end-to-end test
-  (Step 4); do not invent an assertion for it. (Unit-testing it would first need an exposed output - a flow output or a
+  case without any assertion fails to run. Its success path is covered by the chat end-to-end test (Step 4); its
+  error handler (`WriteErrorReply`, the fixed apology) is NOT exercised by the shared `chat_e2e.py` - check it by hand
+  once (stop the MCP server or break the LLM key, send a message, expect the fixed apology with no raw error text on
+  the same socket) or add a forced-failure case to your use case's chat test. Do not invent a unit assertion for it. (Unit-testing it would first need an exposed output - a flow output or a
   mapper carrying the reply / error text - and both socket writes skipped; the builder does not do that.)
 A mocked activity cannot also carry an assertion, and a case without any assertion fails to run - pick what each
 case asserts on accordingly. Report the case count per app and per type (success / blocked / error).

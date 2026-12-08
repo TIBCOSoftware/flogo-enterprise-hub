@@ -239,7 +239,10 @@ def check(path, local):
             elif st == "unverifiable":
                 sec.append(f"G9 {where} {name}: encrypted secret could not be verified as a dummy (flogo-vscode-cli not "
                            f"found - set DESIGN_FLOGO_VSCODE_CLI_LOCATION - or not decryptable); scrub it to a placeholder")
-        if not tokens and name.lower().endswith("password") and v not in PASSWORD_PLACEHOLDERS:
+        # A password is exempt from the plaintext check only when its WHOLE value is one ciphertext token (verified
+        # above); a token embedded in surrounding text (e.g. "real-pw:SECRET:...") still has plaintext to inspect.
+        whole_token = bool(_SECRET_TOKEN.fullmatch(v.strip()))
+        if name.lower().endswith("password") and not whole_token and v not in PASSWORD_PLACEHOLDERS:
             sec.append(f"G9 {where} {name}: non-placeholder password - scrub to SET_YOUR_DB_PASSWORD")
     return errs, warns
 
