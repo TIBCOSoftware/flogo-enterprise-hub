@@ -1,0 +1,129 @@
+{
+  "contrib": "",
+  "data": {
+    "description": "Returns active GlowRewards promotional campaigns eligible for a member",
+    "explicitReply": true,
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIkJ1aWxkQ2FtcGFpZ25zUmVzcG9uc2UiOnsieCI6MjUwLCJ5IjoxNTB9LCJSZXR1cm5DYW1wYWlnbnMiOnsieCI6NDUwLCJ5IjoyNTB9fQ==",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to BuildCampaignsResponse",
+        "to": "BuildCampaignsResponse",
+        "type": "label"
+      },
+      {
+        "from": "BuildCampaignsResponse",
+        "id": 2,
+        "label": "BuildCampaignsResponse to ReturnCampaigns",
+        "to": "ReturnCampaigns",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"memberId\":{\"type\":\"string\"}}}"
+      },
+      "input": [
+        {
+          "name": "memberId",
+          "type": "string"
+        }
+      ],
+      "output": []
+    },
+    "name": "GetCampaignsFlow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "input": {
+            "parameters": {
+              "mapping": {
+                "memberId": "=$flow.memberId"
+              }
+            }
+          },
+          "ref": "github.com/project-flogo/contrib/activity/jsexec",
+          "settings": {
+            "script": "function Execute(ctx) { var memberId = ctx.memberId || \"unknown\"; var now = new Date(); var exp = new Date(now.getTime() + 14 * 86400000).toISOString().split(\"T\")[0]; return { result: { campaigns: [ { campaign_id: \"CAMP-GLOW-001\", offer_type: \"BONUS_POINTS\", description: \"Earn 3x points on all skincare this weekend\", bonus_points_multiplier: 3, eligible_brands: [\"Charlotte Tilbury\",\"Dr. Jart+\",\"Drunk Elephant\",\"La Roche-Posay\"], expiry: exp, member_eligible: true }, { campaign_id: \"CAMP-GLOW-002\", offer_type: \"PRODUCT_DISCOUNT\", description: \"20% off fragrance with any skincare purchase over $50\", discount_value: 20, eligible_brands: [\"Maison Margiela\",\"Valentino\",\"Yves Saint Laurent\"], expiry: exp, member_eligible: true }, { campaign_id: \"CAMP-GLOW-003\", offer_type: \"GWP\", description: \"Free 7-piece mini set with $75+ haircare purchase\", eligible_brands: [\"Olaplex\",\"Dyson\",\"K18\"], expiry: exp, member_eligible: true } ], member_id: memberId, fetched_at: now.toISOString() } }; }"
+          }
+        },
+        "description": "Build hardcoded campaigns JSON for the requested memberId",
+        "id": "BuildCampaignsResponse",
+        "name": "BuildCampaignsResponse"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": "=$activity[BuildCampaignsResponse].result"
+            }
+          }
+        },
+        "description": "Return campaigns JSON to caller with HTTP 200",
+        "id": "ReturnCampaigns",
+        "name": "ReturnCampaigns"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "memberId": "=$.queryParams.memberId"
+          }
+        },
+        "description": "Returns active GlowRewards promotional campaigns eligible for a member",
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "headers": {
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}"
+            },
+            "queryParams": {
+              "fe_metadata": "[{\"parameterName\":\"memberId\",\"type\":\"string\",\"repeating\":\"\",\"required\":\"\"}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"memberId\":{\"type\":\"string\"}},\"required\":[]}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "",
+          "Method": "GET",
+          "OutputValidation": false,
+          "Path": "/campaigns",
+          "reqType": "application/json"
+        },
+        "trigger": "trigger://BeautyMockAPIServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/contrib/activity/jsexec",
+    "github.com/project-flogo/contrib/activity/actreturn"
+  ],
+  "type": "flogo:flow"
+}

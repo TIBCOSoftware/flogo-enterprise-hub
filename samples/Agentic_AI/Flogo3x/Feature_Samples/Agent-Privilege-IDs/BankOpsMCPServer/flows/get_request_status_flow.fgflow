@@ -1,0 +1,337 @@
+{
+  "contrib": "W3siaWQiOiJQb3N0Z3JlU1FMIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IlBvc3RncmVTUUwiLCJyZWYiOiJnaXRodWIuY29tL3RpYmNvL3dpLXBvc3RncmVzL3NyYy9hcHAvUG9zdGdyZVNRTCIsInMzbG9jYXRpb24iOiJUaWJjby9Qb3N0Z3JlU1FMIiwidGFnIjoiMy43LjMtYjM5IiwidmVyc2lvbiI6IjMuNy4zIn1d",
+  "data": {
+    "description": "Check the status of a limit-change approval request (PENDING, APPROVED or REJECTED) and who decided it.",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIkd1YXJkZWRXcml0ZSI6eyJ4IjoyNTAsInkiOjE1MH0sIlJlYWRPdXRjb21lIjp7IngiOjQ1MCwieSI6MjUwfSwiUmV0dXJuIjp7IngiOjY1MCwieSI6MzUwfX0=",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to GuardedWrite",
+        "to": "GuardedWrite",
+        "type": "label"
+      },
+      {
+        "from": "GuardedWrite",
+        "id": 2,
+        "label": "GuardedWrite to ReadOutcome",
+        "to": "ReadOutcome",
+        "type": "label"
+      },
+      {
+        "from": "ReadOutcome",
+        "id": 3,
+        "label": "ReadOutcome to Return",
+        "to": "Return",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"title\": \"BankOpsMCPServer\", \"properties\": {\"arguments\": {\"type\": \"object\", \"properties\": {\"request_id\": {\"type\": \"string\", \"description\": \"Approval request id, e.g. APR-1001\"}}, \"required\": [\"request_id\"]}, \"tokenInfo\": {\"type\": \"object\", \"properties\": {\"scopes\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"expiration\": {\"type\": \"number\"}, \"iss\": {\"type\": \"string\"}, \"sub\": {\"type\": \"string\"}, \"aud\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"name\": {\"type\": \"string\"}, \"email\": {\"type\": \"string\"}}}}}",
+        "output": "{\"type\": \"object\", \"title\": \"Inputs\", \"properties\": {\"response\": {\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}}, \"required\": [\"response\"]}"
+      },
+      "input": [
+        {
+          "name": "arguments",
+          "schema": {
+            "type": "json",
+            "value": "{\"request_id\":{\"type\":\"string\",\"description\":\"Approval request id, e.g. APR-1001\"}}"
+          },
+          "type": "object"
+        },
+        {
+          "name": "tokenInfo",
+          "schema": {
+            "type": "json",
+            "value": "{\"scopes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"expiration\":{\"type\":\"number\"},\"iss\":{\"type\":\"string\"},\"sub\":{\"type\":\"string\"},\"aud\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"name\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "schema": {
+            "type": "json",
+            "value": "{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "name": "get_request_status_flow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "w_agent",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "w_req",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              }
+            ],
+            "Query": "INSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM read_audit_row(CAST(?w_agent AS text), 'get_request_status', CAST(?w_req AS text));",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "e5f6f3be-5c62-4680-8017-d957a0b3186bINSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM read_audit_row(CAST(?w_agent AS text), 'get_request_status', CAST(?w_req AS text));",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "w_agent": "=$flow.tokenInfo.sub",
+                  "w_req": "=$flow.arguments.request_id"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"w_agent\":{\"type\":\"string\"},\"w_req\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"w_agent\":{\"type\":\"string\"},\"w_req\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}}}}"
+              }
+            }
+          }
+        },
+        "description": "PostgreSQL Insert",
+        "id": "GuardedWrite",
+        "name": "GuardedWrite",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "r_agent",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_req",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "access",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "reason",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "request_id",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "account_id",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "requested_limit",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "status",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "decided_by",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "decided_at",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "decision_note",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              }
+            ],
+            "Query": "SELECT * FROM request_status(CAST(?r_agent AS text), CAST(?r_req AS text));",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "d2387eb7-f910-48c4-befa-465e62587842SELECT * FROM request_status(CAST(?r_agent AS text), CAST(?r_req AS text));",
+            "fetchMetadata": false,
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "r_agent": "=$flow.tokenInfo.sub",
+                  "r_req": "=$flow.arguments.request_id"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_agent\":{\"type\":\"string\"},\"r_req\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_agent\":{\"type\":\"string\"},\"r_req\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"access\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"request_id\":{\"type\":\"string\"},\"account_id\":{\"type\":\"string\"},\"requested_limit\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"decided_by\":{\"type\":\"string\"},\"decided_at\":{\"type\":\"string\"},\"decision_note\":{\"type\":\"string\"}}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"access\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"request_id\":{\"type\":\"string\"},\"account_id\":{\"type\":\"string\"},\"requested_limit\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"decided_by\":{\"type\":\"string\"},\"decided_at\":{\"type\":\"string\"},\"decision_note\":{\"type\":\"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "description": "PostgreSQL Query",
+        "id": "ReadOutcome",
+        "name": "ReadOutcome",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "mapping": {
+                  "data": "=coerce.toString($activity[ReadOutcome].Output)"
+                }
+              }
+            }
+          }
+        },
+        "description": "Simple Return",
+        "id": "Return",
+        "name": "Return"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "arguments": "=$.arguments",
+            "tokenInfo": "=$.tokenInfo"
+          },
+          "output": {
+            "response": "=$.response"
+          }
+        },
+        "description": "Check the status of a limit-change approval request (PENDING, APPROVED or REJECTED) and who decided it.",
+        "reply": {
+          "outputSchema": ""
+        },
+        "schemas": {
+          "output": {
+            "arguments": "schema://get_request_status_Args.json",
+            "tokenInfo": {
+              "fe_metadata": "{\r\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"scopes\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n          \"type\": \"string\"\r\n      }\r\n    },\r\n    \"expiration\": {\r\n      \"type\": \"number\"\r\n    },\r\n    \"iss\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"sub\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"aud\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n          \"type\": \"string\"\r\n        }\r\n    },\r\n    \"name\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"email\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"given_name\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"family_name\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"preferred_username\": {\r\n      \"type\": \"string\"\r\n    }\r\n  }\r\n}",
+              "type": "json",
+              "value": "{\r\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"scopes\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n          \"type\": \"string\"\r\n      }\r\n    },\r\n    \"expiration\": {\r\n      \"type\": \"number\"\r\n    },\r\n    \"iss\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"sub\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"aud\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n          \"type\": \"string\"\r\n        }\r\n    },\r\n    \"name\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"email\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"given_name\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"family_name\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"preferred_username\": {\r\n      \"type\": \"string\"\r\n    }\r\n  }\r\n}"
+            }
+          },
+          "reply": {
+            "response": "schema://ToolResponse.json"
+          }
+        },
+        "settings": {
+          "destructiveToolHint": false,
+          "handlerDescription": "Check the status of a limit-change approval request (PENDING, APPROVED or REJECTED) and who decided it.",
+          "handlerName": "get_request_status",
+          "handlerType": "Tool",
+          "idempotentToolHint": true,
+          "openWorldToolHint": false,
+          "readOnlyToolHint": false,
+          "resourceUri": "",
+          "scope": "limits:request",
+          "toolTitle": "Get Request Status"
+        },
+        "trigger": "trigger://BankOpsMCPServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "type": "flogo:flow"
+}

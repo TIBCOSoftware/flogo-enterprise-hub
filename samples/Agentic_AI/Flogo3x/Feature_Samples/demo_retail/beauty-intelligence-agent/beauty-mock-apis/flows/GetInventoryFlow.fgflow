@@ -1,0 +1,140 @@
+{
+  "contrib": "",
+  "data": {
+    "description": "Returns stock levels and GWP promotions for a product SKU at a given store",
+    "explicitReply": true,
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIkJ1aWxkSW52ZW50b3J5UmVzcG9uc2UiOnsieCI6MjUwLCJ5IjoxNTB9LCJSZXR1cm5JbnZlbnRvcnkiOnsieCI6NDUwLCJ5IjoyNTB9fQ==",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to BuildInventoryResponse",
+        "to": "BuildInventoryResponse",
+        "type": "label"
+      },
+      {
+        "from": "BuildInventoryResponse",
+        "id": 2,
+        "label": "BuildInventoryResponse to ReturnInventory",
+        "to": "ReturnInventory",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"storeId\":{\"type\":\"string\"}}}"
+      },
+      "input": [
+        {
+          "name": "sku",
+          "type": "string"
+        },
+        {
+          "name": "storeId",
+          "type": "string"
+        }
+      ],
+      "output": []
+    },
+    "name": "GetInventoryFlow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "input": {
+            "parameters": {
+              "mapping": {
+                "sku": "=$flow.sku",
+                "storeId": "=$flow.storeId"
+              }
+            }
+          },
+          "ref": "github.com/project-flogo/contrib/activity/jsexec",
+          "settings": {
+            "script": "function Execute(ctx) { var sku = ctx.sku || \"UNKNOWN\"; var storeId = ctx.storeId || \"0847\"; var stockMap = { \"CT-WONDERGLOW-01\": 12, \"OLP-007-100ML\": 0, \"DR-VITC-SERUM\": 8, \"CT-PILLOWTALK-L\": 24, \"DRP-MOISTURISER\": 5, \"FB-GLOSS-BOMB-210\": 18, \"CER-GENTLE-FACE\": 32, \"LA-ROCHE-SENSI\": 14, \"RB-SOFT-PINCH-14\": 9, \"DYS-AIRWRAP-V2\": 2 }; var qty = (stockMap[sku] !== undefined) ? stockMap[sku] : 7; return { result: { sku: sku, store_id: storeId, quantity_on_hand: qty, online_available: qty \u003e 0, low_stock: qty \u003e 0 \u0026\u0026 qty \u003c 5, stockout: qty === 0, reorder_in_days: qty === 0 ? 3 : null, gwp_promotion: qty \u003e 0 ? { promo_id: \"GWP-\" + sku.substring(0,6), description: \"Free deluxe sample with purchase\", threshold_spend: 45.00, gift_item: \"Brand Discovery Mini Set\" } : null, fetched_at: new Date().toISOString() } }; }"
+          }
+        },
+        "description": "Build hardcoded inventory JSON for the requested SKU and storeId",
+        "id": "BuildInventoryResponse",
+        "name": "BuildInventoryResponse"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": "=$activity[BuildInventoryResponse].result"
+            }
+          }
+        },
+        "description": "Return inventory JSON to caller with HTTP 200",
+        "id": "ReturnInventory",
+        "name": "ReturnInventory"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "sku": "=$.pathParams.sku",
+            "storeId": "=$.queryParams.storeid"
+          }
+        },
+        "description": "Returns stock levels and GWP promotions for a product SKU at a given store",
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "headers": {
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}"
+            },
+            "pathParams": {
+              "fe_metadata": "[{\"parameterName\":\"sku\",\"type\":\"string\"}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"}},\"required\":[]}"
+            },
+            "queryParams": {
+              "fe_metadata": "[{\"parameterName\":\"storeid\",\"type\":\"string\",\"repeating\":\"\",\"required\":\"\"}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"storeid\":{\"type\":\"string\"}},\"required\":[]}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "",
+          "Method": "GET",
+          "OutputValidation": false,
+          "Path": "/inventory/{sku}",
+          "reqType": "application/json"
+        },
+        "trigger": "trigger://BeautyMockAPIServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/contrib/activity/jsexec",
+    "github.com/project-flogo/contrib/activity/actreturn"
+  ],
+  "type": "flogo:flow"
+}

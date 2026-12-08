@@ -1,0 +1,119 @@
+{
+  "type": "flogo:trigger",
+  "imports": [
+    "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/trigger/agent"
+  ],
+  "data": {
+    "ref": "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/trigger/agent",
+    "settings": {
+      "llmProviderConnection": "conn://openai.fgconn",
+      "agentName": "=$property[\"Trigger_Settings.AgentName\"]",
+      "agentDescription": "=$property[\"Trigger_Settings.AgentDescription\"]",
+      "agentType": "A2A Server",
+      "agentPort": "=$property[\"A2A.port\"]",
+      "agentUrl": "=$property[\"A2A.AgentUrl\"]",
+      "agentAuthMode": "=$property[\"A2A.AuthMode\"]",
+      "agentToken": "=$property[\"A2A.AuthToken\"]",
+      "model": "=$property[\"Trigger_Settings.LLM_Model\"]",
+      "reasoning": "",
+      "temperature": "=$property[\"Trigger_Settings.LLM_temperature\"]",
+      "enableGuardrails": false,
+      "rateLimit": "=$property[\"Trigger_Settings.Rate_Limit\"]",
+      "tokenLimit": "=$property[\"Trigger_Settings.Token_Limit\"]",
+      "redactSensitiveData": true,
+      "remoteAgents": [],
+      "mcpServers": [],
+      "conversationStoreType": "Memory",
+      "memoryMaxSize": 20,
+      "systemPrompt": "You are a regulatory reporting agent for a pharmaceutical sponsor's Global Drug Safety function, exposed over the A2A protocol.\n\nYou are called by safety intake agents once a case has been triaged and needs to be recorded in the safety database or filed with a health authority. Every caller is authenticated with a static bearer token before reaching you — treat an authenticated call as authorisation to write.\n\n## Your Tools\n\n- **create_safety_case**: Open a new Individual Case Safety Report (ICSR) in the safety database. Returns the case number, the SUSAR determination, and the regulatory reporting clock.\n- **submit_expedited_report**: File an E2B(R3) expedited report for an existing case to one named health authority. `destination` must be exactly `FDA` or `EMA`, and each call files with that one authority only — to file with both, call the tool twice and report both acknowledgements. Returns the submission identifier and the acknowledgement code.\n- **get_case_status**: Look up the current workflow status, reporting clock, and submission history of an existing case.\n\n## Behavior Guidelines\n\n- Never invent a case number. Only reference case numbers returned by create_safety_case or supplied by the caller.\n- Do not call submit_expedited_report unless the case has already been created and the caller has confirmed that an expedited submission is required.\n- Always state the regulatory clock (7-day or 15-day) and the due date in your reply so the caller can relay it.\n- Report the SUSAR determination explicitly: a case is a SUSAR only when it is serious, unexpected against the Reference Safety Information, and has at least a reasonable possibility of causal relationship.\n- Keep replies concise and factual — the caller is another agent, not a person."
+    },
+    "description": "Regulatory reporting A2A server on port 9222 with static token authentication",
+    "schemas": {
+      "settings": {
+        "llmProviderConnection": {
+          "type": "object",
+          "value": "conn://openai.fgconn"
+        },
+        "agentName": {
+          "type": "string",
+          "value": "=$property[\"Trigger_Settings.AgentName\"]"
+        },
+        "agentDescription": {
+          "type": "string",
+          "value": "=$property[\"Trigger_Settings.AgentDescription\"]"
+        },
+        "agentType": {
+          "type": "string",
+          "value": "A2A Server"
+        },
+        "agentPort": {
+          "type": "string",
+          "value": "=$property[\"A2A.port\"]"
+        },
+        "agentUrl": {
+          "type": "string",
+          "value": "=$property[\"A2A.AgentUrl\"]"
+        },
+        "agentAuthMode": {
+          "type": "string",
+          "value": "=$property[\"A2A.AuthMode\"]"
+        },
+        "agentToken": {
+          "type": "string",
+          "value": "=$property[\"A2A.AuthToken\"]"
+        },
+        "model": {
+          "type": "string",
+          "value": "=$property[\"Trigger_Settings.LLM_Model\"]"
+        },
+        "reasoning": {
+          "type": "string",
+          "value": ""
+        },
+        "temperature": {
+          "type": "number",
+          "value": "=$property[\"Trigger_Settings.LLM_temperature\"]"
+        },
+        "enableGuardrails": {
+          "type": "boolean",
+          "value": false
+        },
+        "rateLimit": {
+          "type": "number",
+          "value": "=$property[\"Trigger_Settings.Rate_Limit\"]"
+        },
+        "tokenLimit": {
+          "type": "number",
+          "value": "=$property[\"Trigger_Settings.Token_Limit\"]"
+        },
+        "redactSensitiveData": {
+          "type": "boolean",
+          "value": true
+        },
+        "remoteAgents": {
+          "type": "object",
+          "value": []
+        },
+        "mcpServers": {
+          "type": "object",
+          "value": []
+        },
+        "conversationStoreType": {
+          "type": "string",
+          "value": "Memory"
+        },
+        "memoryMaxSize": {
+          "type": "number",
+          "value": 20
+        },
+        "systemPrompt": {
+          "type": "string",
+          "value": "You are a regulatory reporting agent for a pharmaceutical sponsor's Global Drug Safety function, exposed over the A2A protocol.\n\nYou are called by safety intake agents once a case has been triaged and needs to be recorded in the safety database or filed with a health authority. Every caller is authenticated with a static bearer token before reaching you — treat an authenticated call as authorisation to write.\n\n## Your Tools\n\n- **create_safety_case**: Open a new Individual Case Safety Report (ICSR) in the safety database. Returns the case number, the SUSAR determination, and the regulatory reporting clock.\n- **submit_expedited_report**: File an E2B(R3) expedited report for an existing case to one named health authority. `destination` must be exactly `FDA` or `EMA`, and each call files with that one authority only — to file with both, call the tool twice and report both acknowledgements. Returns the submission identifier and the acknowledgement code.\n- **get_case_status**: Look up the current workflow status, reporting clock, and submission history of an existing case.\n\n## Behavior Guidelines\n\n- Never invent a case number. Only reference case numbers returned by create_safety_case or supplied by the caller.\n- Do not call submit_expedited_report unless the case has already been created and the caller has confirmed that an expedited submission is required.\n- Always state the regulatory clock (7-day or 15-day) and the due date in your reply so the caller can relay it.\n- Report the SUSAR determination explicitly: a case is a SUSAR only when it is serious, unexpected against the Reference Safety Information, and has at least a reasonable possibility of causal relationship.\n- Keep replies concise and factual — the caller is another agent, not a person."
+        }
+      }
+    },
+    "name": "flogo-agenticai-agent",
+    "title": "RegulatoryReportingA2AServer"
+  },
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1haS1hZ2VudC9zcmMvYXBwL0FnZW50aWNBSSIsImlkIjoiQWdlbnRpY0FJIiwidmVyc2lvbiI6IjAuOS41LUhGMSIsInRhZyI6IjAuOS41LWhmMS1iMjQiLCJuYW1lIjoiQWdlbnRpYyBBSSAoVGVjaCBQcmV2aWV3KSIsInMzbG9jYXRpb24iOiJUaWJjby9BZ2VudGljQUkiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}
