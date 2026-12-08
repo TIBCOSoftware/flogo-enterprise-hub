@@ -97,8 +97,16 @@ LLM = dict(provider=os.environ.get("LLM_PROVIDER", CFG.get("LLM_Provider") or "O
            model=setting("LLM_MODEL", "LLM_Model"),
            base_url=os.environ.get("LLM_BASE_URL", CFG.get("LLM_Base_URL", "")).strip())
 
-def pg_password(): return os.environ.get("PG_PWD") or os.environ.get("PG_PASSWORD") or setting("PG_PWD", "PG_PASSWORD")
-def llm_key():     return setting("LLM_API_KEY", "API_Key")
+def _required_secret(value, what):
+    """An empty secret must stop the build: otherwise the app is generated with an empty password / key and only
+    fails at runtime (an empty `API_Key:` line in config.md reads as '')."""
+    if not (value or "").strip():
+        sys.exit(f"missing {what}: it is empty in env and config.md - fill it in before building (never commit it)")
+    return value
+
+def pg_password(): return _required_secret(os.environ.get("PG_PWD") or os.environ.get("PG_PASSWORD")
+                                           or setting("PG_PWD", "PG_PASSWORD", ""), "PostgreSQL password (PG_PWD / PG_PASSWORD)")
+def llm_key():     return _required_secret(setting("LLM_API_KEY", "API_Key", ""), "LLM API key (LLM_API_KEY / API_Key)")
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -113,7 +121,7 @@ class App:
             sys.exit(f"REFUSING: {self.file} exists. Replay into an empty folder (OUT_DIR=...). "
                      "Never regenerate an app that was opened in the designer - patch it surgically.")
 
-    def fda(self, *args, allow_fail=False):
+    def fda(self, *args, allow_fail=False, stdin=None):
         args = [str(a) for a in args]
         target = self.file
         creating = bool(args) and args[0] in ("cp", "create-project")
@@ -124,7 +132,7 @@ class App:
             # <dir>/<App> (even with -T 3x) silently creates a single-file 2.x-style app named <App>.
             if IS_3X: target = os.path.join(self.file, "app.fgmd")
         r = subprocess.run([FDA, *args, "-f", target], capture_output=True, text=True, encoding="utf-8",
-                           errors="replace")
+                           errors="replace", input=stdin)
         out = (r.stdout or "") + (r.stderr or "")
         if "(ERROR)" in out and not allow_fail:
             print("FAILED:", " ".join(args)[:300]); print(out[-1500:]); sys.exit(1)
@@ -163,6 +171,29 @@ class App:
         if not self.is_conn(got, name):
             sys.exit(f"FAILED: {flow}.{task} Connection={got!r}, expected {name}")
 
+    def cap_password(self, name, value):
+        """Create a `password`-typed app property. fda encrypts it to SECRET:... (the way the designer stores it),
+        so password-typed connector fields (PostgreSQL Password, LLM API Key, #sendmail Password, MCP trigger authToken)
+        bind with no wrongTypeProp. The value is piped via stdin so it never appears on the command line / in shell
+        history. EVERY secret (DB password, API key, email password, tokens) goes through this - never `cap ... string`.
+        NOTE: encryption is NOT scrubbing - the SECRET:... value decrypts with flogo-vscode-cli. Before publishing,
+        `rap` + re-`cap` each of these with a placeholder (SET_YOUR_DB_PASSWORD, sk-REPLACE-WITH-YOUR-OPENAI-KEY);
+        validate_governed_apps.py G9 (without --local) rejects any SECRET: that does not decrypt to a placeholder."""
+        self.fda("cap", name, "password", "--valueFromStdin", stdin=value)
+
+    def error_return(self, flow, mapping_path, message_expr, task="ErrorReturn"):
+        """Add the flow's ERROR HANDLER: a catch-all Return (`ca ... --errorHandler`) that answers with a fixed, safe
+        message instead of failing the call. message_expr may read $error.<field> (message, activity, activityType,
+        category, code, data) - but never put $error.message (SQL / connection details) into text an LLM or a user
+        sees. mapping_path is the Return mapping to fill, e.g. "response.mapping.error"."""
+        self.fda("ca", flow, task, "act_default_actreturn", "Return a safe error", "--errorHandler")
+        self.fda("mm", f"{flow}.{task}.input.mappings.{mapping_path}", message_expr)
+
+    def finalize(self):
+        """2.x only: refresh app metadata (version, trigger endpoints) - run as the LAST fda step of a build,
+        or the app deploys with no endpoints. No-op on 3.x (there is no `gm`)."""
+        if not IS_3X: self.fda("gm")
+
     def cap_empty(self, name):
         self.fda("cap", name, "string", "placeholder")          # `cap ""` writes the literal New_value
         idx = [p["name"] for p in self.load()["properties"]].index(name)
@@ -174,7 +205,7 @@ class App:
         f("cap", "PostgreSQL.PostgresConn.Port", "number", PG["port"])
         f("cap", "PostgreSQL.PostgresConn.Database_Name", "string", PG["db"])
         f("cap", "PostgreSQL.PostgresConn.User", "string", PG["user"])
-        f("cap", "PostgreSQL.PostgresConn.Password", "string", pg_password())
+        self.cap_password("PostgreSQL.PostgresConn.Password", pg_password())      # password type -> SECRET:..., not plaintext
         f("cc", "PostgresConn", "con_postgresql")
         f("sa", "connection", "PostgresConn.settings.databaseType", "PostgreSQL")
         for k, p in [("host", "Host"), ("port", "Port"), ("databaseName", "Database_Name"), ("user", "User"), ("password", "Password")]:
@@ -183,7 +214,7 @@ class App:
     def llm_connection(self):
         f = self.fda
         f("cap", "AgenticAI.OpenAIConn.LLM_Provider", "string", LLM["provider"])
-        f("cap", "AgenticAI.OpenAIConn.API_Key", "string", llm_key())
+        self.cap_password("AgenticAI.OpenAIConn.API_Key", llm_key())             # password type -> SECRET:..., not plaintext
         if LLM["base_url"]: f("cap", "AgenticAI.OpenAIConn.LLM_Base_URL", "string", LLM["base_url"])
         else:               self.cap_empty("AgenticAI.OpenAIConn.LLM_Base_URL")
         f("cap", "LLM_Model", "string", LLM["model"])

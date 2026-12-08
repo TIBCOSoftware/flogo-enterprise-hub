@@ -71,12 +71,14 @@ Read-only tools, one per lookup. Trigger `tr_mcpserver`; each tool flow = `act_p
 ```bash
 $FDA cp <Prefix>MCPServer "<UseCase> MCP Server" -f "$FILE"
 
-# App properties (values from config.md; Password ideally SECRET:)
+# App properties (values from config.md). Secrets are PASSWORD-typed (stored as SECRET:, never clear text):
+#   printf '%s' "$PG_PWD" | $FDA cap PostgreSQL.PostgresConn.Password password --valueFromStdin -f "$FILE"
+#   (the drivers do this via App.cap_password(); the same for AgenticAI.OpenAIConn.API_Key)
 $FDA cap PostgreSQL.PostgresConn.Host          string <host>   -f "$FILE"
 $FDA cap PostgreSQL.PostgresConn.Port          number <port>   -f "$FILE"   # DB connection Port field is NUMERIC — gotcha 8
 $FDA cap PostgreSQL.PostgresConn.Database_Name string <db>     -f "$FILE"
 $FDA cap PostgreSQL.PostgresConn.User          string <user>   -f "$FILE"
-$FDA cap PostgreSQL.PostgresConn.Password      string <pwd>    -f "$FILE"
+printf '%s' "$PG_PWD" | $FDA cap PostgreSQL.PostgresConn.Password password --valueFromStdin -f "$FILE"   # password type
 $FDA cap MCP_SERVER_PORT                        string <mcpPort> -f "$FILE"  # tr_mcpserver "HTTP Server Port" field is STRING — gotcha 8
 
 # PostgreSQL connection, settings bound to the properties above
@@ -311,30 +313,29 @@ $FDA sa flow <Agent>_flow.metadata.input --jsonFile <toolparams_flowinput.json>
 #       has already Synced — it's the designer's own output, so it's the safest template.
 #   (Flow input/output config is itself a documented FDA limitation — see fda-limitations.md.)
 
-# gotcha 6 — email agents: the #sendmail `Password` field is type `password`. FDA `cap`
-#   can only make a `string` property (no password type: `cap … password` errors
-#   "Unknown Flogo Property Type") AND writes the value as PLAINTEXT (FDA can't
-#   SECRET-encrypt). A `password` field only binds cleanly to a SECRET-valued property,
-#   so a plaintext string one makes the designer flag:
+# gotcha 6 — email agents: the #sendmail `Password` field is type `password`. Create the backing
+#   app property with the `password` type — fda encrypts it to SECRET:... exactly as the designer
+#   does, so the field binds with no `wrongTypeProp` and no manual App Properties step:
+#     printf '%s' "$EMAIL_PWD" | $FDA cap Email_App_Password password --valueFromStdin -f "$FILE"
+#   (--valueFromStdin keeps the secret out of fda's argument list - and out of shell history only when the value comes
+#    from a variable / `read -rs`, never typed inline; the driver helper is
+#    App.cap_password(name, value) in _rebuild/fda_common.py. Encryption uses the extension's
+#    flogo-vscode-cli next to fda; set DESIGN_FLOGO_VSCODE_CLI_LOCATION if it lives elsewhere.)
+#   Do NOT `cap … string` a password — it is stored as PLAINTEXT and the designer flags:
 #     Type of field "Password" (password) differs from bound app property (string).
-#   *** DO NOT set the property's type to `password` to "fix" this. *** That type is
-#   invalid; the designer DROPS the property on the next save, turning the warning into a
-#   HARD error:  "Password" is bound to app property "..." which does not exist.
-#   Correct fix: keep type=string and give it a SECRET: value. Scripted (no manual step) —
-#   encrypt BEFORE the property's first `cap`:
-#   (flogo_encrypt = the function in the `fda` skill, "Password fields need a SECRET: value":
-#    it searches ~/.vscode, ~/.vscode-insiders and ~/.vscode-server like the fda resolver,
-#    picks flogo-vscode-cli[.exe] by OS, and returns non-zero if the extension is missing.)
-#     PWD_SECRET=$(flogo_encrypt "$EMAIL_PWD") &&
-#       $FDA cap Email_App_Password string "$PWD_SECRET" -f "$FILE"   # cap stores it as-is
-#   If the property ALREADY exists (plaintext), remove it first — `cap` never overwrites: on an
-#   existing name it silently adds `Email_App_Password_1` and the activity stays bound to the
-#   plaintext one (fda 0.9.3). Same rap + cap update sequence as the `fda` skill:
+#   If the property ALREADY exists, remove it first — `cap` never overwrites: on an existing
+#   name it silently adds `Email_App_Password_1` and the activity stays bound to the old one:
 #     $FDA rap Email_App_Password -f "$FILE"
-#     $FDA cap Email_App_Password string "$PWD_SECRET" -f "$FILE"
-#   Or (manual-config-gap) the user re-enters the value once in the designer's App
-#   Properties panel so it is stored as SECRET:…. The same applies to the MCP Server
-#   trigger's Secret (settings.authToken) when auth is API Key or JWT Token.
+#     printf '%s' "$EMAIL_PWD" | $FDA cap Email_App_Password password --valueFromStdin -f "$FILE"
+#   The same applies to the MCP Server trigger's Secret (settings.authToken) when auth is
+#   API Key or JWT Token. (Older fda had no `password` type — it errored "Unknown Flogo Property
+#   Type" — and the workaround was `flogo-vscode-cli secret encrypt` + `cap … string "<cipher>"`.)
+#
+# gotcha 7 — error handler: add a catch-all activity with `ca <flow> <name> <type> <desc> -E`
+#   (--errorHandler); map from `$error.<field>` (message, activity, activityType, category, code,
+#   data) — only valid inside the handler. In the main flow's error branch use $error[<FailedTask>].<field>
+#   instead (validate_flogo_apps.py flags the wrong form). Run `fda cm` and `fda ff <flow> auto` after.
+#   2.x only: finish the build with `fda gm -f "$FILE"` (generate-metadata) so endpoints are written.
 ```
 
 ---

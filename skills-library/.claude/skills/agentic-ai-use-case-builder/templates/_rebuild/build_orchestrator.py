@@ -162,6 +162,14 @@ f("mm", f"{FLOW}.AIAgent.input.conversationId", '=$flow.headers["Sec-Websocket-K
 f("mm", f"{FLOW}.WebsocketWriteData.input.message", "=$activity[AIAgent].response")
 f("mm", f"{FLOW}.WebsocketWriteData.input.wsconnection", "=$flow.wsconnection")
 
+print("== error handler ==")
+# ERROR HANDLER (required): an LLM / MCP / A2A failure in the AI Agent still answers the user on the same socket,
+# instead of leaving the chat silent. Fixed text - never $error.message (provider / connection details).
+f("ca", FLOW, "WriteErrorReply", "act_websocket_wswritedata", "Tell the user something went wrong", "--errorHandler")
+f("mm", f"{FLOW}.WriteErrorReply.input.message",
+  '="Sorry - something went wrong on our side and I could not finish that. Please try again in a moment."')
+f("mm", f"{FLOW}.WriteErrorReply.input.wsconnection", "=$flow.wsconnection")
+
 print("== handler + wsserver fixes ==")
 f("cth", FLOW, "WebsocketServer", "Passenger Services chat handler")
 f("sa", "handler", f"WebsocketServer.{FLOW}.settings.path", WS_PATH)
@@ -192,4 +200,5 @@ f("sa", "flow", f"{FLOW}.metadata.fe_metadata", "--jsonFile", jtmp({"input": jso
         "content": {"type": "any", "required": False}, "wsconnection": {"type": "any", "required": False}}},
     separators=(",", ":"))}), "--force")
 
+app.finalize()   # 2.x: fda gm as the last step (no-op on 3.x)
 print("\nOrchestrator build complete:", app.file)
