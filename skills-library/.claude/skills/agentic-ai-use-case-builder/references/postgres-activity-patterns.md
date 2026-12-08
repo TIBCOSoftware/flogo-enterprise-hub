@@ -277,9 +277,10 @@ Rules (generic — applies to any connector field the designer types as `passwor
   one exception is a published sample scrubbed per SECURITY.md: an empty value or a `SET_YOUR_…` /
   `…REPLACE-WITH…` placeholder means "credential not supplied yet". The designer shows `wrongTypeProp`
   until the user enters the value, and the validator reports it as a NOTE, not a failure.
-- **Create the property with `printf '%s' "<value>" | fda cap <Prop> password --valueFromStdin`** (omit the
-  positional `<value>` — the secret is piped in, so it never reaches argv or shell history; the positional form
-  `fda cap <Prop> password <value>` works too but exposes the value in argv). Current `fda` encrypts it with the extension's `flogo-vscode-cli` and stores it exactly as the
+- **Create the property with `printf '%s' "$PWD_VALUE" | fda cap <Prop> password --valueFromStdin`** (omit the
+  positional `<value>`). Two different protections: stdin keeps the secret out of `fda`'s **argument list** (the positional
+  form `fda cap <Prop> password <value>` works but exposes it there); **shell history** is only safe if the real value is
+  never typed inline - load `PWD_VALUE` from config/env or read it silently (`read -rs PWD_VALUE`) first. Current `fda` encrypts it with the extension's `flogo-vscode-cli` and stores it exactly as the
   designer does — a `SECRET:…` string (real ciphertext under the default key, not "fabricated"), so
   `dataType=password` is derived and `wrongTypeProp` never appears, with no manual App Properties step.
   Encrypt a dummy for published samples and the real value only for a private build. `cap` never overwrites

@@ -99,7 +99,7 @@ every flow with a rule outcome (mock the 0-row write + the BLOCKED / NOT_FOUND /
 the reason code), and an error case (`MOCK_ON_ERR` on the DB / LLM / email activity) that asserts the flow's error
 handler reply**, which differs per app: an **MCP** tool flow returns `response.error` containing `SERVICE_UNAVAILABLE`;
 an **A2A** reference-tool flow returns an empty guide in `response.data` (no `response.error`), so assert
-`response.data` contains `reference guide unavailable`; the **orchestrator** asserts on `WriteErrorReply` (error case only - see below). In every
+`response.data` contains `reference guide unavailable`; the **orchestrator** gets no unit-level case (see below). In every
 case also assert the raw error text is absent (`string.contains(…) == false`; `!` is not supported). One case per
 flow is the floor, not the target. Put them in a
 suite, then run it with `flogobuild test-app` (needs flogobuild + Go; see the
@@ -109,18 +109,19 @@ agent writes the tests on the fly, per app, right after building it: list the fl
 use case's own tools/seed data (or ask the user if a value can't be derived), mock the LLM / DB / email
 activities, assert on the flow outputs, then run the suite. Because it needs a build, it is part of the full ladder; a run scoped to "stop at step 2" (no binaries) skips it.
 **Flogo 3.x:** `test-app` needs one `.flogotest3` file: `flogobuild export deployment-app-file -a <App folder> -t -o
-<dir>` writes it (with `<App>.flogo3`). Start the Agents app before running the orchestrator's suite - its engine
-resolves the A2A agent cards at start-up. A mocked activity cannot also carry an assertion and a case with no
-assertion fails to run. The orchestrator has no flow outputs, and with the AI Agent mocked and the socket write skipped
-nothing on its success path can carry an assertion, so **at unit level it gets the error case only** (assert on the error
-handler's `WriteErrorReply`). Its success path is proven by the chat end-to-end test (Step 4).
+<dir>` writes it (with `<App>.flogo3`). If an orchestrator suite is ever added, start the Agents app first - its
+engine resolves the A2A agent cards at start-up. A mocked activity cannot also carry an assertion and a case with no
+assertion fails to run. The **orchestrator gets no unit-level cases**: it has no flow outputs, and both its socket
+writes (the main write and `WriteErrorReply`) are activities with no output, so neither can carry an assertion. Its
+success and error behaviour are proven by the chat end-to-end test (Step 4). (Unit-testing it would first need an
+exposed output - a flow output or a mapper carrying the reply / error text - and both socket writes skipped; the
+builder does not do that.)
 Governed-app specifics:
 
 ```bash
 # flow inputs differ per app - use the shape the flow actually reads:
 fda ctc <Case> <Flow> "<what it proves>" '{"arguments":{...}}'  -f <app>   # MCP tool flow  ($flow.arguments.<name>)
 fda ctc <Case> <Flow> "<what it proves>" '{"toolParams":{...}}' -f <app>   # A2A reference-tool flow  ($flow.toolParams.<name>)
-fda ctc <Case> <Flow> "<what it proves>" '{"content":"<user message>"}' -f <app>   # orchestrator  ($flow.content; wsconnection is not needed - mock/skip the socket write)
 fda cmock <Case> <PostgresActivity> MOCK_ON_OP '{"Output":{"records":[...]}}' -f <app>   # mock the DB read
 fda cmock <Case> <PostgresActivity> MOCK_ON_ERR '{"message":"db down"}' -f <app>          # error-path case
 fda skip  <Case> <Activity> -f <app>        # skip an activity that has no outputs (e.g. a log)

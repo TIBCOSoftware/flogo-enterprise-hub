@@ -78,7 +78,7 @@ $FDA cap PostgreSQL.PostgresConn.Host          string <host>   -f "$FILE"
 $FDA cap PostgreSQL.PostgresConn.Port          number <port>   -f "$FILE"   # DB connection Port field is NUMERIC — gotcha 8
 $FDA cap PostgreSQL.PostgresConn.Database_Name string <db>     -f "$FILE"
 $FDA cap PostgreSQL.PostgresConn.User          string <user>   -f "$FILE"
-printf '%s' "<pwd>" | $FDA cap PostgreSQL.PostgresConn.Password password --valueFromStdin -f "$FILE"   # password type
+printf '%s' "$PG_PWD" | $FDA cap PostgreSQL.PostgresConn.Password password --valueFromStdin -f "$FILE"   # password type
 $FDA cap MCP_SERVER_PORT                        string <mcpPort> -f "$FILE"  # tr_mcpserver "HTTP Server Port" field is STRING — gotcha 8
 
 # PostgreSQL connection, settings bound to the properties above
@@ -317,7 +317,8 @@ $FDA sa flow <Agent>_flow.metadata.input --jsonFile <toolparams_flowinput.json>
 #   app property with the `password` type — fda encrypts it to SECRET:... exactly as the designer
 #   does, so the field binds with no `wrongTypeProp` and no manual App Properties step:
 #     printf '%s' "$EMAIL_PWD" | $FDA cap Email_App_Password password --valueFromStdin -f "$FILE"
-#   (--valueFromStdin keeps the secret off argv / shell history; the driver helper is
+#   (--valueFromStdin keeps the secret out of fda's argument list - and out of shell history only when the value comes
+#    from a variable / `read -rs`, never typed inline; the driver helper is
 #    App.cap_password(name, value) in _rebuild/fda_common.py. Encryption uses the extension's
 #    flogo-vscode-cli next to fda; set DESIGN_FLOGO_VSCODE_CLI_LOCATION if it lives elsewhere.)
 #   Do NOT `cap … string` a password — it is stored as PLAINTEXT and the designer flags:

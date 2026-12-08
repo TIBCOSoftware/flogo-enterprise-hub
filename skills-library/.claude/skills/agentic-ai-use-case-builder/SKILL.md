@@ -351,15 +351,17 @@ exception - see the note below the list):
     (negation with `!` is not supported);
   - **A2A reference-tool flows:** the handler returns an empty guide in `response.data` (no `response.error`), so
     assert `response.data` contains `reference guide unavailable` and does not contain the raw error text;
-  - **Orchestrator:** assert on `WriteErrorReply` (error case only; skip the socket write in the main path).
-- **Orchestrator exception:** it has no flow outputs, and with the AI Agent mocked and the socket write skipped nothing
-  else on the success path can carry an assertion, so it gets the **error case only** at unit level. Its success path
-  is proven by the chat end-to-end test (Step 4) - do not invent a success assertion for it.
+  - **Orchestrator:** no unit-level error case either (see the exception below).
+- **Orchestrator exception:** no unit-level cases at all. It has no flow outputs, and both its socket writes (the main
+  `WebsocketWriteData` and `WriteErrorReply`) are activities with no output, so neither can carry an assertion - and a
+  case without any assertion fails to run. Its success and error behaviour are proven by the chat end-to-end test
+  (Step 4); do not invent an assertion for it. (Unit-testing it would first need an exposed output - a flow output or a
+  mapper carrying the reply / error text - and both socket writes skipped; the builder does not do that.)
 A mocked activity cannot also carry an assertion, and a case without any assertion fails to run - pick what each
 case asserts on accordingly. Report the case count per app and per type (success / blocked / error).
 **Flogo 3.x:** get the test file with `flogobuild export deployment-app-file -a <App folder> -t -o <dir>` (writes
 `<App>.flogo3` + `<App>.flogotest3`), then `flogobuild test-app -a <App folder> -f <dir>/<App>.flogotest3 -t
-<Suite> …`. The orchestrator's test engine resolves the A2A agent cards at start-up, so start the Agents app first.
+<Suite> …`. (An orchestrator suite, if one is ever added, resolves the A2A agent cards at start-up, so start the Agents app first.)
 
 **Only when the user asked for the full ladder:** right before building the exes / running the chat e2e,
 run `python templates/preflight.py --need build,chat` (`flogobuild` + build context + the Go runtime,
