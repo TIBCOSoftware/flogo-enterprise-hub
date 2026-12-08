@@ -23,6 +23,9 @@ Build and deploy **MCP servers** with **TIBCO Flogo® 3** — the low-code way t
 | 11 | [MCP Client Activity](./MCP_Client_Activity/) | MCP Client Activity | MCP Gateway pattern — an MCP server that uses mcpclient activities to call tools on backend MCP servers |
 | 12 | [MCP OAuth 2.0 Access Control](./MCP_OAuth2_Access_Control/) | OAuth 2.0 + Keycloak | Healthcare patient records secured with OAuth 2.0: JWKS (RS256) validation, issuer and audience checks, and server-level plus per-tool scopes, using Keycloak as the identity provider |
 
+
+> **Securing an MCP server?** See the [MCP Server Authentication Guide](./MCP_Server_Authentication/) for all four authentication types (None, API Key, JWT Token, OAuth 2.0), scope enforcement and `tokenInfo`.
+
 ---
 
 ## Learning Path

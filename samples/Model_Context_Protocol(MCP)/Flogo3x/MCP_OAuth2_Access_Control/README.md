@@ -322,7 +322,7 @@ Enable **TLS** on the trigger (`enableTLS`, `serverCertificate`, `serverPrivateK
 
 - [MCP Authorization — 2025-06-18](https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization)
 - [RFC 8707 — Resource Indicators for OAuth 2.0](https://www.rfc-editor.org/rfc/rfc8707)
-- [MCP Server Authentication Guide](../../MCP_Server_Authentication/README.md) — all four auth types compared
+- [MCP Server Authentication Guide (Flogo 3)](../MCP_Server_Authentication/README.md) — all four auth types compared
 - [MCP JWT Scope Access Control (Flogo 3)](../MCP_JWT_Scope_Access_Control/README.md) — the shared-secret counterpart
 - [MCP OAuth 2.0 Access Control (Flogo 2.x)](../../MCP_OAuth2_Access_Control/README.md) — the original 2.x sample
 - [TIBCO Flogo® MCP Connector Documentation](https://docs.tibco.com/pub/flogo/latest/doc/html/Default.htm#connectors/mcp/mcp-overview.htm)
