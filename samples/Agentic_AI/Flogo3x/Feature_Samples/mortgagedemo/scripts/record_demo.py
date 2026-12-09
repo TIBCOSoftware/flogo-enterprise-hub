@@ -241,7 +241,7 @@ def run():
     emit("\033[2J\033[H")
     nl(f"{ORG}{BLD}{'═' * 72}{RST}")
     nl(f"{ORG}{BLD}  TIBCO FLOGO  ·  Autonomous Mortgage AI Processor  ·  MCP Demo{RST}")
-    nl(f"{WHT}  claude-sonnet-4-6  ↔  Flogo 2.26.2  ·  10 MCP Tools  ·  port 8035{RST}")
+    nl(f"{WHT}  claude-sonnet-4-6  ↔  Flogo 3  ·  10 MCP Tools  ·  port 8035{RST}")
     nl(f"{ORG}{BLD}{'═' * 72}{RST}")
     nl()
     pause(1.0)

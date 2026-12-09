@@ -30,7 +30,7 @@ function Test-MCPHealth {
         $resp = Invoke-WebRequest -Uri "http://localhost:8091/health" -TimeoutSec 5 -UseBasicParsing
         Write-OK "Mock API (port 8091): OK"
     } catch {
-        Write-Host "  ✗  Mock API (port 8091): NOT REACHABLE — start beauty-mock-apis.flogo first" -ForegroundColor Red
+        Write-Host "  ✗  Mock API (port 8091): NOT REACHABLE — start beauty-mock-apis first" -ForegroundColor Red
         exit 1
     }
     Write-OK "MCP server endpoint configured: $MCPEndpoint"
@@ -108,7 +108,7 @@ function Run-StockoutDemo {
 Clear-Host
 Write-Host ""
 Write-Host "  BeautyCo Beauty Intelligence Agent — Demo Trigger" -ForegroundColor Magenta
-Write-Host "  Demo 1 · TIBCO Flogo 2.26.2 MCP Server · Port 8036" -ForegroundColor Gray
+Write-Host "  Demo 1 · TIBCO Flogo 3 MCP Server · Port 8036" -ForegroundColor Gray
 Write-Host ""
 
 Test-MCPHealth

@@ -6,8 +6,8 @@
 #
 # Prerequisites:
 #   1. PostgreSQL beauty_db seeded and running
-#   2. beauty-mock-apis.flogo running on port 8091
-#   3. beauty-intelligence-agent.flogo running on port 8036
+#   2. beauty-mock-apis (Flogo 3 app) running on port 8091
+#   3. beauty-intelligence-agent (Flogo 3 app) running on port 8036
 #   4. Open dashboard/index.html in a browser tab
 #
 # Usage:
@@ -255,7 +255,7 @@ Clear-Host
 Write-Host ""
 cCyan "  ================================================================"
 cCyan "  ==    RetailCo Intelligence Agent -- LIVE DEMO               =="
-cCyan "  ==    Powered by TIBCO Flogo 2.26.2 + Claude AI              =="
+cCyan "  ==    Powered by TIBCO Flogo 3 + Claude AI                    =="
 cCyan "  ================================================================"
 Write-Host ""
 cWhite "  Three scenarios:"
@@ -275,8 +275,8 @@ $apiOk = Check-Port $ApiPort "Mock REST API (beauty-mock-apis)"
 if (-not $mcpOk -or -not $apiOk) {
     Write-Host ""
     cRed    "  One or more services are not running. Start them first:"
-    cYellow "    flogo run beauty-mock-apis.flogo"
-    cYellow "    flogo run beauty-intelligence-agent.flogo"
+    cYellow "    VS Code: FLOGO3 WORKSPACE APPS EXPLORER > beauty-mock-apis > Run As Executable"
+    cYellow "    VS Code: FLOGO3 WORKSPACE APPS EXPLORER > beauty-intelligence-agent > Run As Executable"
     Write-Host ""
     exit 1
 }
@@ -290,7 +290,7 @@ cWhite "  Initializing MCP session..."
 $sessionOk = Initialize-McpSession
 if (-not $sessionOk) {
     cRed "  [!!] Failed to initialize MCP session on port $McpPort"
-    cYellow "  Ensure beauty-intelligence-agent.flogo is fully started, then retry."
+    cYellow "  Ensure beauty-intelligence-agent is fully started, then retry."
     exit 1
 }
 cGreen "  [OK] MCP session active ($($script:McpSessionId.Substring(0, 8))...)"
@@ -537,11 +537,11 @@ cWhite "  Time to first value: Same day"
 HR "DarkGray"
 Write-Host ""
 
-Say "This is TIBCO Flogo 2.26.2 + Claude AI.
+Say "This is TIBCO Flogo 3 + Claude AI.
 12 enterprise tools. Zero custom code.
 Your data on your infrastructure.
 Live in 3 weeks."
 
 Write-Host ""
-cCyan "  Powered by TIBCO Flogo 2.26.2  |  Claude AI (Anthropic)  |  MCP Protocol"
+cCyan "  Powered by TIBCO Flogo 3  |  Claude AI (Anthropic)  |  MCP Protocol"
 Write-Host ""

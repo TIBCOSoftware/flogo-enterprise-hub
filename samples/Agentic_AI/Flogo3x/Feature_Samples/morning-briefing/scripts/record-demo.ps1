@@ -12,7 +12,7 @@ Write-Host "  Morning Briefing Demo Recorder" -ForegroundColor Cyan
 Write-Host "  ==============================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "  Steps to follow while recording:" -ForegroundColor Yellow
-Write-Host "   1. Open VS Code and show the morning-briefing.flogo flow diagram"
+Write-Host "   1. Open VS Code and show the MorningBriefingMain flow diagram (morning-briefing/flows)"
 Write-Host "   2. Point out the flow: REST data sources -> agentactivity -> return"
 Write-Host "   3. Open a terminal (or this window) and run the trigger command below"
 Write-Host "   4. Show the markdown briefing response"

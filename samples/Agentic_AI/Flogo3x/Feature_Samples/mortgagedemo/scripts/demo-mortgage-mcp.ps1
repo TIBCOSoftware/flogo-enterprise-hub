@@ -129,7 +129,7 @@ Clear-Host
 Write-Host ""
 Write-Host ("═" * 72) -ForegroundColor DarkYellow
 Write-Host "  TIBCO FLOGO  ·  Autonomous Mortgage AI Processor  ·  MCP Demo" -ForegroundColor Yellow
-Write-Host "  claude-sonnet-4-6  ↔  Flogo 2.26.2  ·  10 MCP Tools  ·  $MCP_URL" -ForegroundColor White
+Write-Host "  claude-sonnet-4-6  ↔  Flogo 3  ·  10 MCP Tools  ·  $MCP_URL" -ForegroundColor White
 Write-Host ("═" * 72) -ForegroundColor DarkYellow
 Write-Host ""
 Start-Sleep -Seconds 1

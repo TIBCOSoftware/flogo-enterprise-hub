@@ -31,5 +31,5 @@ except Exception as e:
 
 print()
 print("=" * 60)
-print(" Powered by TIBCO Flogo 2.26.2 + OpenAI gpt-4o")
+print(" Powered by TIBCO Flogo 3 + OpenAI")
 print("=" * 60)
