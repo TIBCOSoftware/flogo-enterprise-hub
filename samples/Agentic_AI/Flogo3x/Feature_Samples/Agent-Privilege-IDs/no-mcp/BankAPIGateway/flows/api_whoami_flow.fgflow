@@ -1,0 +1,582 @@
+{
+  "contrib": "W3siaWQiOiJHZW5lcmFsIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IkdlbmVyYWwiLCJyZWYiOiJnaXRodWIuY29tL3RpYmNvL2Zsb2dvLWdlbmVyYWwvc3JjL2FwcC9HZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJ0YWciOiIzLjYuMTktYjg1OCIsInZlcnNpb24iOiIzLjYuMTkifSx7ImlkIjoiUG9zdGdyZVNRTCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2UsIm5hbWUiOiJQb3N0Z3JlU1FMIiwicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1wb3N0Z3Jlcy9zcmMvYXBwL1Bvc3RncmVTUUwiLCJzM2xvY2F0aW9uIjoiVGliY28vUG9zdGdyZVNRTCIsInRhZyI6IjMuNy4zLWIzOSIsInZlcnNpb24iOiIzLjcuMyJ9XQ==",
+  "data": {
+    "description": "GET /api/whoami -\u0026gt; whoami",
+    "explicitReply": true,
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIlZlcmlmeVRva2VuIjp7IngiOjI1MCwieSI6MTUwfSwiQXVkaXREZW5pYWwiOnsieCI6NDUwLCJ5IjoyNTB9LCJHYXRlIjp7IngiOjY1MCwieSI6MzUwfSwiVG9vbFdyaXRlIjp7IngiOjg1MCwieSI6NDUwfSwiVG9vbFJlYWQiOnsieCI6MTA1MCwieSI6NTUwfSwiUmV0dXJuT0siOnsieCI6MTI1MCwieSI6NjUwfSwiUmV0dXJuRGVuaWVkIjp7IngiOjg1MCwieSI6NzUwfX0=",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to VerifyToken",
+        "to": "VerifyToken",
+        "type": "label"
+      },
+      {
+        "from": "VerifyToken",
+        "id": 2,
+        "label": "VerifyToken to AuditDenial",
+        "to": "AuditDenial",
+        "type": "label"
+      },
+      {
+        "from": "AuditDenial",
+        "id": 3,
+        "label": "AuditDenial to Gate",
+        "to": "Gate",
+        "type": "label"
+      },
+      {
+        "from": "Gate",
+        "id": 4,
+        "label": "Gate to ToolWrite",
+        "to": "ToolWrite",
+        "type": "expression",
+        "value": "$activity[Gate].Output.records[0].status == 200"
+      },
+      {
+        "from": "ToolWrite",
+        "id": 5,
+        "label": "ToolWrite to ToolRead",
+        "to": "ToolRead",
+        "type": "label"
+      },
+      {
+        "from": "ToolRead",
+        "id": 6,
+        "label": "ToolRead to ReturnOK",
+        "to": "ReturnOK",
+        "type": "label"
+      },
+      {
+        "from": "Gate",
+        "id": 7,
+        "label": "Gate to ReturnDenied",
+        "to": "ReturnDenied",
+        "type": "expression",
+        "value": "$activity[Gate].Output.records[0].status != 200"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"BankAPI\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"Authorization\":{\"type\":\"string\"},\"Content-Type\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\"}},\"required\":[]},\"requestURI\":{\"type\":\"string\",\"required\":false},\"method\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"message\":{\"type\":\"string\"}},\"required\":[]}"
+      },
+      "input": [
+        {
+          "name": "headers",
+          "schema": {
+            "type": "json",
+            "value": "{\"Authorization\":{\"type\":\"string\"},\"Content-Type\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        }
+      ]
+    },
+    "name": "api_whoami_flow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "input": {
+              "mapping": {
+                "algorithm": "HS256",
+                "secret": "=$property[\"Gateway.Signing_Key\"]",
+                "token": "=string.replaceAll(coerce.toString($flow.headers.Authorization), \"Bearer \", \"\")"
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/jwt",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"properties\":{\"token\":{\"type\":\"string\"},\"secret\":{\"type\":\"string\"},\"algorithm\":{\"type\":\"string\",\"enum\":[\"HS256\",\"HS384\",\"HS512\",\"RS256\",\"RS384\",\"RS512\",\"ES256\",\"ES384\",\"ES512\"]}},\"required\":[\"token\",\"secret\",\"algorithm\"],\"type\":\"object\"}",
+                "type": "json",
+                "value": "{\"properties\":{\"token\":{\"type\":\"string\"},\"secret\":{\"type\":\"string\"},\"algorithm\":{\"type\":\"string\",\"enum\":[\"HS256\",\"HS384\",\"HS512\",\"RS256\",\"RS384\",\"RS512\",\"ES256\",\"ES384\",\"ES512\"]}},\"required\":[\"token\",\"secret\",\"algorithm\"],\"type\":\"object\"}"
+              }
+            },
+            "output": {
+              "claims": {
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"iss\": {\"type\": \"string\"}, \"sub\": {\"type\": \"string\"}, \"aud\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"scp\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"iat\": {\"type\": \"number\"}, \"exp\": {\"type\": \"number\"}}}",
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"iss\": {\"type\": \"string\"}, \"sub\": {\"type\": \"string\"}, \"aud\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"scp\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"iat\": {\"type\": \"number\"}, \"exp\": {\"type\": \"number\"}}}"
+              }
+            }
+          },
+          "settings": {
+            "mode": "Verify"
+          }
+        },
+        "description": "Verify the bearer token",
+        "id": "VerifyToken",
+        "name": "VerifyToken"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "w_valid",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "w_claims",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "w_target",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              }
+            ],
+            "Query": "INSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM api_denial_row(CAST(?w_valid AS text), CAST(?w_claims AS text), '', 'whoami', CAST(?w_target AS text));",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "55919420-e4cb-4f2f-9d66-00f04297b047INSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM api_denial_row(CAST(?w_valid AS text), CAST(?w_claims AS text), '', 'whoami', CAST(?w_target AS text));",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "w_claims": "=coerce.toString($activity[VerifyToken].claims)",
+                  "w_target": "",
+                  "w_valid": "=coerce.toString($activity[VerifyToken].valid)"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"w_valid\":{\"type\":\"string\"},\"w_claims\":{\"type\":\"string\"},\"w_target\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"w_valid\":{\"type\":\"string\"},\"w_claims\":{\"type\":\"string\"},\"w_target\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}}}}"
+              }
+            }
+          }
+        },
+        "description": "Audit a missing-scope refusal",
+        "id": "AuditDenial",
+        "name": "AuditDenial",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "r_valid",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_claims",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "status",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "INTEGER",
+                "isEditable": false
+              },
+              {
+                "FieldName": "error",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "agent_id",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "required_scope",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              }
+            ],
+            "Query": "SELECT * FROM api_gate(CAST(?r_valid AS text), CAST(?r_claims AS text), '');",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "3b2189bd-4adb-46ac-9ce5-905404cbf2e1SELECT * FROM api_gate(CAST(?r_valid AS text), CAST(?r_claims AS text), '');",
+            "fetchMetadata": false,
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "r_claims": "=coerce.toString($activity[VerifyToken].claims)",
+                  "r_valid": "=coerce.toString($activity[VerifyToken].valid)"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_valid\":{\"type\":\"string\"},\"r_claims\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_valid\":{\"type\":\"string\"},\"r_claims\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"integer\"},\"error\":{\"type\":\"string\"},\"agent_id\":{\"type\":\"string\"},\"required_scope\":{\"type\":\"string\"}}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"integer\"},\"error\":{\"type\":\"string\"},\"agent_id\":{\"type\":\"string\"},\"required_scope\":{\"type\":\"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "description": "Issuer, audience, scope",
+        "id": "Gate",
+        "name": "Gate",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "w_agent",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              }
+            ],
+            "Query": "INSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM read_audit_row(CAST(?w_agent AS text), 'whoami', '');",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "b4f169de-1829-4cd2-bb36-99d98dddba9fINSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM read_audit_row(CAST(?w_agent AS text), 'whoami', '');",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "w_agent": "=$activity[Gate].Output.records[0].agent_id"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"w_agent\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"w_agent\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}}}}"
+              }
+            }
+          }
+        },
+        "description": "Audit + guarded write",
+        "id": "ToolWrite",
+        "name": "ToolWrite",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "r_agent",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_scopes",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "agent_id",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "display_name",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "owner",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "status",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "valid_until",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "token_scopes",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "entitled_tools",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "registry_check",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              }
+            ],
+            "Query": "SELECT * FROM whoami(CAST(?r_agent AS text), CAST(?r_scopes AS text));",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "b8bab565-6509-44b8-8026-b2d795d481c0SELECT * FROM whoami(CAST(?r_agent AS text), CAST(?r_scopes AS text));",
+            "fetchMetadata": false,
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "r_agent": "=$activity[Gate].Output.records[0].agent_id",
+                  "r_scopes": "=coerce.toString($activity[VerifyToken].claims.scp)"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_agent\":{\"type\":\"string\"},\"r_scopes\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_agent\":{\"type\":\"string\"},\"r_scopes\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"agent_id\":{\"type\":\"string\"},\"display_name\":{\"type\":\"string\"},\"owner\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"valid_until\":{\"type\":\"string\"},\"token_scopes\":{\"type\":\"string\"},\"entitled_tools\":{\"type\":\"string\"},\"registry_check\":{\"type\":\"string\"}}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"agent_id\":{\"type\":\"string\"},\"display_name\":{\"type\":\"string\"},\"owner\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"valid_until\":{\"type\":\"string\"},\"token_scopes\":{\"type\":\"string\"},\"entitled_tools\":{\"type\":\"string\"},\"registry_check\":{\"type\":\"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "description": "Outcome",
+        "id": "ToolRead",
+        "name": "ToolRead",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": {
+                "mapping": {
+                  "records": "=$activity[ToolRead].Output.records"
+                }
+              }
+            }
+          }
+        },
+        "description": "200 + records",
+        "id": "ReturnOK",
+        "name": "ReturnOK"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[Gate].Output.records[0].status",
+              "data": {
+                "mapping": {
+                  "error": "=$activity[Gate].Output.records[0].error",
+                  "required_scope": "=$activity[Gate].Output.records[0].required_scope"
+                }
+              }
+            }
+          }
+        },
+        "description": "401 / 403",
+        "id": "ReturnDenied",
+        "name": "ReturnDenied"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "body": "=$.body",
+            "headers": "=$.headers",
+            "method": "=$.method",
+            "requestURI": "=$.requestURI"
+          },
+          "output": {
+            "code": "=$.code",
+            "data": "=$.data"
+          }
+        },
+        "description": "GET /api/whoami -\u0026gt; whoami",
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "headers": {
+              "fe_metadata": "[{\"parameterName\": \"Authorization\", \"type\": \"string\", \"repeating\": \"false\", \"required\": \"false\"}, {\"parameterName\": \"Content-Type\", \"type\": \"string\", \"repeating\": \"false\", \"required\": \"false\"}, {\"parameterName\": \"Accept\", \"type\": \"string\", \"repeating\": \"false\", \"required\": \"false\"}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Authorization\":{\"type\":\"string\"},\"Content-Type\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\"}},\"required\":[]}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "",
+          "Method": "GET",
+          "OutputValidation": false,
+          "Path": "/api/whoami",
+          "reqType": "application/json"
+        },
+        "trigger": "trigger://BankAPI.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/jwt",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "type": "flogo:flow"
+}

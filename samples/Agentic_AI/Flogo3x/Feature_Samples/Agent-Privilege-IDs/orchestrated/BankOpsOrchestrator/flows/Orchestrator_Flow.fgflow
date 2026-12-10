@@ -1,0 +1,176 @@
+{
+  "contrib": "W3siaWQiOiJBZ2VudGljQUkiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlLCJuYW1lIjoiVElCQ08gRmxvZ2/CriBDb25uZWN0b3IgZm9yIEFnZW50aWMgQUkgKFRlY2ggUHJldmlldykiLCJyZWYiOiJnaXRodWIuY29tL3RpYmNvL2Zsb2dvLWFpLWFnZW50L3NyYy9hcHAvQWdlbnRpY0FJIiwiczNsb2NhdGlvbiI6IlRpYmNvL0FnZW50aWNBSSIsInRhZyI6IjAuOS41LWhmMS1iMjQiLCJ2ZXJzaW9uIjoiMC45LjUtSEYxIn0seyJpZCI6IndlYnNvY2tldCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2UsIm5hbWUiOiJXZWJzb2NrZXQiLCJyZWYiOiJnaXRodWIuY29tL3RpYmNvL2Zsb2dvLXdlYnNvY2tldC1jb25uZWN0b3Ivc3JjL2FwcC93ZWJzb2NrZXQiLCJzM2xvY2F0aW9uIjoiVGliY28vd2Vic29ja2V0IiwidGFnIjoiMy4wLjItYjAxLXYzLW1haW4iLCJ2ZXJzaW9uIjoiMy4wLjIifV0=",
+  "data": {
+    "description": "Operations orchestrator flow",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MTAwfX0=",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to OperationsOrchestrator",
+        "to": "OperationsOrchestrator",
+        "type": "label"
+      },
+      {
+        "from": "OperationsOrchestrator",
+        "id": 2,
+        "label": "OperationsOrchestrator to WebsocketWriteData",
+        "to": "WebsocketWriteData",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"WebsocketServer\",\"properties\":{\"pathParams\":{\"type\":\"params\"},\"queryParams\":{\"type\":\"params\"},\"headers\":{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false},\"Sec-Websocket-Key\":{\"type\":\"string\",\"visible\":false},\"Sec-Websocket-Version\":{\"type\":\"string\",\"visible\":false},\"Upgrade\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"content\":{\"type\":\"any\",\"required\":false},\"wsconnection\":{\"type\":\"any\",\"required\":false}}}"
+      },
+      "input": [
+        {
+          "name": "pathParams",
+          "type": "params"
+        },
+        {
+          "name": "queryParams",
+          "type": "params"
+        },
+        {
+          "name": "headers",
+          "schema": {
+            "type": "json",
+            "value": "{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false},\"Sec-Websocket-Key\":{\"type\":\"string\",\"visible\":false},\"Sec-Websocket-Version\":{\"type\":\"string\",\"visible\":false},\"Upgrade\":{\"type\":\"string\",\"visible\":false}}"
+          },
+          "type": "object"
+        },
+        {
+          "name": "content",
+          "type": "any"
+        },
+        {
+          "name": "wsconnection",
+          "type": "any"
+        }
+      ],
+      "output": []
+    },
+    "name": "Orchestrator_Flow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "input": {
+            "conversationId": "=$flow.headers[\"Sec-Websocket-Key\"]",
+            "llmConfiguration": {
+              "mapping": {
+                "apiKey": "=$property[\"LLMClient.API_Key\"]",
+                "model": "=$property[\"LLMClient.LLM_Model\"]",
+                "provider": "=$property[\"LLMClient.LLM_Provider\"]",
+                "providerBaseUrl": "=$property[\"LLMClient.LLM_Base_URL\"]",
+                "temperature": 0
+              }
+            },
+            "mcpServerConfigs": {
+              "mapping": [
+                {
+                  "authToken": "=$property[\"Orchestrator.MCP_Token\"]",
+                  "authType": "Token",
+                  "httpTransportType": "streamable",
+                  "name": "BankOpsSpecialists",
+                  "serverType": "http",
+                  "serverUrl": "=$property[\"Specialists.MCP_URL\"]"
+                }
+              ]
+            },
+            "systemPrompt": "=$property[\"LLMClient.SystemPrompt\"]",
+            "userPrompt": "=coerce.toString($flow.content)"
+          },
+          "ref": "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/activity/llmclientactivity",
+          "schemas": {
+            "input": {
+              "llmConfiguration": {
+                "fe_metadata": "{\"provider\": \"OpenAI\", \"apiKey\": \"\", \"model\": \"gpt-5.5\", \"providerBaseUrl\": \"\", \"temperature\": 0}",
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"provider\": {\"type\": \"string\"}, \"apiKey\": {\"type\": \"string\"}, \"model\": {\"type\": \"string\"}, \"providerBaseUrl\": {\"type\": \"string\"}, \"temperature\": {\"type\": \"number\"}, \"azureDeployment\": {\"type\": \"string\"}, \"azureApiVersion\": {\"type\": \"string\"}, \"azureRegion\": {\"type\": \"string\"}, \"azureResourceName\": {\"type\": \"string\"}}}"
+              },
+              "mcpServerConfigs": {
+                "fe_metadata": "[{\"name\": \"BankOpsSpecialists\", \"serverType\": \"http\", \"serverUrl\": \"http://localhost:9872/bankops-specialists-mcp\", \"httpTransportType\": \"streamable\", \"authType\": \"Token\", \"authToken\": \"\u003cresolved at runtime from Orchestrator.MCP_Token\u003e\"}]",
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\"}, \"serverType\": {\"type\": \"string\"}, \"serverUrl\": {\"type\": \"string\"}, \"httpTransportType\": {\"type\": \"string\"}, \"authType\": {\"type\": \"string\"}, \"authToken\": {\"type\": \"string\"}}}}"
+              }
+            }
+          },
+          "settings": {
+            "conversationStoreType": "Memory",
+            "mcpServers": [],
+            "memoryMaxSize": "40",
+            "remoteAgents": [],
+            "responseType": "Text"
+          }
+        },
+        "description": "agt-orchestrator-01",
+        "id": "OperationsOrchestrator",
+        "name": "OperationsOrchestrator"
+      },
+      {
+        "activity": {
+          "input": {
+            "message": "=$activity[OperationsOrchestrator].response",
+            "wsconnection": "=$flow.wsconnection"
+          },
+          "ref": "github.com/tibco/flogo-websocket-connector/src/app/websocket/activity/wswritedata",
+          "settings": {
+            "format": "String",
+            "jsonSchema": ""
+          }
+        },
+        "description": "Write to websocket",
+        "id": "WebsocketWriteData",
+        "name": "WebsocketWriteData"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "content": "=$.content",
+            "headers": "=$.headers",
+            "pathParams": "=$.pathParams",
+            "queryParams": "=$.queryParams",
+            "wsconnection": "=$.wsconnection"
+          },
+          "output": {}
+        },
+        "description": "Operations orchestrator chat handler",
+        "schemas": {
+          "output": {
+            "headers": {
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Sec-Websocket-Key\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Sec-Websocket-Version\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Upgrade\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false},\"Sec-Websocket-Key\":{\"type\":\"string\",\"visible\":false},\"Sec-Websocket-Version\":{\"type\":\"string\",\"visible\":false},\"Upgrade\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}"
+            }
+          }
+        },
+        "settings": {
+          "format": "String",
+          "jsonSchema": "",
+          "method": "GET",
+          "mode": "Data",
+          "path": "/bankops"
+        },
+        "trigger": "trigger://WebsocketServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/activity/llmclientactivity",
+    "github.com/tibco/flogo-websocket-connector/src/app/websocket/activity/wswritedata",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "type": "flogo:flow"
+}

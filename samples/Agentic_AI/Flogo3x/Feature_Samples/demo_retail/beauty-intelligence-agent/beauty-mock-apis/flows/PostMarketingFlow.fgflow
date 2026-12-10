@@ -1,0 +1,111 @@
+{
+  "contrib": "",
+  "data": {
+    "description": "Accepts a marketing sequence payload and returns a sequenceId confirming enqueue",
+    "explicitReply": true,
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIkJ1aWxkTWFya2V0aW5nUmVzcG9uc2UiOnsieCI6MjUwLCJ5IjoxNTB9LCJSZXR1cm5NYXJrZXRpbmciOnsieCI6NDUwLCJ5IjoyNTB9fQ==",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to BuildMarketingResponse",
+        "to": "BuildMarketingResponse",
+        "type": "label"
+      },
+      {
+        "from": "BuildMarketingResponse",
+        "id": 2,
+        "label": "BuildMarketingResponse to ReturnMarketing",
+        "to": "ReturnMarketing",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {},
+      "input": [],
+      "output": []
+    },
+    "name": "PostMarketingFlow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "input": {
+            "parameters": {
+              "mapping": {}
+            }
+          },
+          "ref": "github.com/project-flogo/contrib/activity/jsexec",
+          "settings": {
+            "script": "function Execute(ctx) { var chars = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\"; var seqId = \"SEQ-\"; for (var i = 0; i \u003c 8; i++) { seqId += chars.charAt(Math.floor(Math.random() * chars.length)); } return { result: { sequence_id: seqId, status: \"QUEUED\", estimated_send_hours: 2, message: \"Marketing sequence successfully queued\", queued_at: new Date().toISOString() } }; }"
+          }
+        },
+        "description": "Build marketing sequence confirmation response with generated sequenceId",
+        "id": "BuildMarketingResponse",
+        "name": "BuildMarketingResponse"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 201,
+              "data": "=$activity[BuildMarketingResponse].result"
+            }
+          }
+        },
+        "description": "Return marketing sequence confirmation with HTTP 201",
+        "id": "ReturnMarketing",
+        "name": "ReturnMarketing"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {},
+        "description": "Accepts a marketing sequence payload and returns a sequenceId confirming enqueue",
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "headers": {
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "",
+          "Method": "POST",
+          "OutputValidation": false,
+          "Path": "/marketing/sequence",
+          "reqType": "application/json"
+        },
+        "trigger": "trigger://BeautyMockAPIServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/contrib/activity/jsexec",
+    "github.com/project-flogo/contrib/activity/actreturn"
+  ],
+  "type": "flogo:flow"
+}

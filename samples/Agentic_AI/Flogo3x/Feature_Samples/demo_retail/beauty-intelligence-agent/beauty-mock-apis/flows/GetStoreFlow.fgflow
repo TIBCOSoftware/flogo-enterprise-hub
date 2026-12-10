@@ -1,0 +1,129 @@
+{
+  "contrib": "",
+  "data": {
+    "description": "Returns store details, hours, upcoming events, and beauty advisor availability",
+    "explicitReply": true,
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIkJ1aWxkU3RvcmVSZXNwb25zZSI6eyJ4IjoyNTAsInkiOjE1MH0sIlJldHVyblN0b3JlIjp7IngiOjQ1MCwieSI6MjUwfX0=",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to BuildStoreResponse",
+        "to": "BuildStoreResponse",
+        "type": "label"
+      },
+      {
+        "from": "BuildStoreResponse",
+        "id": 2,
+        "label": "BuildStoreResponse to ReturnStore",
+        "to": "ReturnStore",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"storeId\":{\"type\":\"string\"}}}"
+      },
+      "input": [
+        {
+          "name": "storeId",
+          "type": "string"
+        }
+      ],
+      "output": []
+    },
+    "name": "GetStoreFlow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "input": {
+            "parameters": {
+              "mapping": {
+                "storeId": "=$flow.storeId"
+              }
+            }
+          },
+          "ref": "github.com/project-flogo/contrib/activity/jsexec",
+          "settings": {
+            "script": "function Execute(ctx) { var storeId = ctx.storeId || \"0847\"; var stores = { \"0847\": { name: \"BeautyCo Beverly Hills\", address: \"8500 Wilshire Blvd, Beverly Hills, CA 90211\", phone: \"310-555-0847\", hours: { mon_sat: \"10:00-21:00\", sun: \"11:00-19:00\" }, beauty_advisors_available: 3, upcoming_events: [ { event: \"Skincare Masterclass with Charlotte Tilbury\", date: new Date(Date.now() + 3*86400000).toISOString().split(\"T\")[0], spots_remaining: 8 }, { event: \"Fragrance Discovery Session\", date: new Date(Date.now() + 7*86400000).toISOString().split(\"T\")[0], spots_remaining: 12 } ], store_promotions: [\"In-store GWP on purchases over $50\",\"Double points Saturdays\"] }, \"1204\": { name: \"BeautyCo Santa Monica\", address: \"395 Santa Monica Place, Santa Monica, CA 90401\", phone: \"310-555-1204\", hours: { mon_sat: \"10:00-20:00\", sun: \"11:00-18:00\" }, beauty_advisors_available: 2, upcoming_events: [], store_promotions: [\"15% off first in-store visit\"] } }; var store = stores[storeId] || stores[\"0847\"]; store.store_id = storeId; store.fetched_at = new Date().toISOString(); return { result: store }; }"
+          }
+        },
+        "description": "Build hardcoded store details JSON for the requested storeId",
+        "id": "BuildStoreResponse",
+        "name": "BuildStoreResponse"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": "=$activity[BuildStoreResponse].result"
+            }
+          }
+        },
+        "description": "Return store details JSON to caller with HTTP 200",
+        "id": "ReturnStore",
+        "name": "ReturnStore"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "storeId": "=$.pathParams.storeId"
+          }
+        },
+        "description": "Returns store details, hours, upcoming events, and beauty advisor availability",
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "headers": {
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}"
+            },
+            "pathParams": {
+              "fe_metadata": "[{\"parameterName\":\"storeId\",\"type\":\"string\"}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"storeId\":{\"type\":\"string\"}},\"required\":[]}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "",
+          "Method": "GET",
+          "OutputValidation": false,
+          "Path": "/store/{storeId}",
+          "reqType": "application/json"
+        },
+        "trigger": "trigger://BeautyMockAPIServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/contrib/activity/jsexec",
+    "github.com/project-flogo/contrib/activity/actreturn"
+  ],
+  "type": "flogo:flow"
+}

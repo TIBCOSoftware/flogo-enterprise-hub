@@ -1,0 +1,372 @@
+{
+  "contrib": "W3siaWQiOiJQb3N0Z3JlU1FMIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IlBvc3RncmVTUUwiLCJyZWYiOiJnaXRodWIuY29tL3RpYmNvL3dpLXBvc3RncmVzL3NyYy9hcHAvUG9zdGdyZVNRTCIsInMzbG9jYXRpb24iOiJUaWJjby9Qb3N0Z3JlU1FMIiwidGFnIjoiMy43LjMtYjM5IiwidmVyc2lvbiI6IjMuNy4zIn0seyJpZCI6IkdlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlLCJuYW1lIjoiR2VuZXJhbCIsInJlZiI6ImdpdGh1Yi5jb20vdGliY28vZmxvZ28tZ2VuZXJhbC9zcmMvYXBwL0dlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsInRhZyI6IjMuNi4xOS1iODU4IiwidmVyc2lvbiI6IjMuNi4xOSJ9XQ==",
+  "data": {
+    "description": "OAuth 2.0 client-credentials token endpoint",
+    "explicitReply": true,
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIlRva2VuQ2hlY2siOnsieCI6MjUwLCJ5IjoxNTB9LCJTaWduVG9rZW4iOnsieCI6NDUwLCJ5IjoyNTB9LCJSZXR1cm5Ub2tlbiI6eyJ4Ijo2NTAsInkiOjM1MH0sIlJldHVyblRva2VuRXJyb3IiOnsieCI6NDUwLCJ5Ijo0NTB9fQ==",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to TokenCheck",
+        "to": "TokenCheck",
+        "type": "label"
+      },
+      {
+        "from": "TokenCheck",
+        "id": 2,
+        "label": "TokenCheck to SignToken",
+        "to": "SignToken",
+        "type": "expression",
+        "value": "$activity[TokenCheck].Output.records[0].status == 200"
+      },
+      {
+        "from": "SignToken",
+        "id": 3,
+        "label": "SignToken to ReturnToken",
+        "to": "ReturnToken",
+        "type": "label"
+      },
+      {
+        "from": "TokenCheck",
+        "id": 4,
+        "label": "TokenCheck to ReturnTokenError",
+        "to": "ReturnTokenError",
+        "type": "expression",
+        "value": "$activity[TokenCheck].Output.records[0].status != 200"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"title\": \"BankAPI\", \"properties\": {\"headers\": {\"type\": \"object\", \"properties\": {\"Authorization\": {\"type\": \"string\"}, \"Content-Type\": {\"type\": \"string\"}, \"Accept\": {\"type\": \"string\"}}}, \"body\": {\"type\": \"object\", \"properties\": {\"grant_type\": {\"type\": \"string\"}, \"scope\": {\"type\": \"string\"}, \"client_id\": {\"type\": \"string\"}, \"client_secret\": {\"type\": \"string\"}}}, \"requestURI\": {\"type\": \"string\"}, \"method\": {\"type\": \"string\"}}}",
+        "output": "{\"type\": \"object\", \"title\": \"Inputs\", \"properties\": {\"code\": {\"type\": \"integer\"}, \"data\": {\"type\": \"object\", \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {}}}, \"error\": {\"type\": \"string\"}, \"required_scope\": {\"type\": \"string\"}, \"access_token\": {\"type\": \"string\"}, \"token_type\": {\"type\": \"string\"}, \"expires_in\": {\"type\": \"number\"}, \"scope\": {\"type\": \"string\"}}}}}"
+      },
+      "input": [
+        {
+          "name": "headers",
+          "schema": {
+            "type": "json",
+            "value": "{\"Authorization\":{\"type\":\"string\"},\"Content-Type\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        },
+        {
+          "name": "body",
+          "schema": {
+            "type": "json",
+            "value": "{\"grant_type\":{\"type\":\"string\"},\"scope\":{\"type\":\"string\"},\"client_id\":{\"type\":\"string\"},\"client_secret\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "data",
+          "schema": {
+            "type": "json",
+            "value": "{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"error\":{\"type\":\"string\"},\"required_scope\":{\"type\":\"string\"},\"access_token\":{\"type\":\"string\"},\"token_type\":{\"type\":\"string\"},\"expires_in\":{\"type\":\"number\"},\"scope\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "name": "oauth_token_flow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "r_auth",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_grant",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_cid",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_sec",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_scope",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "r_ttl",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "status",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "INTEGER",
+                "isEditable": false
+              },
+              {
+                "FieldName": "error",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "client_id",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "scope",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "expires_in",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "INTEGER",
+                "isEditable": false
+              },
+              {
+                "FieldName": "claims",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "jwt_header",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              }
+            ],
+            "Query": "SELECT t.*, '{\"alg\":\"HS256\",\"typ\":\"JWT\"}' AS jwt_header FROM token_request(CAST(?r_auth AS text), CAST(?r_grant AS text), CAST(?r_cid AS text), CAST(?r_sec AS text), CAST(?r_scope AS text), CAST(?r_ttl AS text)) t;",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "d6ed6b72-770b-49b2-be0a-78faa0976f7cSELECT t.*, '{\"alg\":\"HS256\",\"typ\":\"JWT\"}' AS jwt_header FROM token_request(CAST(?r_auth AS text), CAST(?r_grant AS text), CAST(?r_cid AS text), CAST(?r_sec AS text), CAST(?r_scope AS text), CAST(?r_ttl AS text)) t;",
+            "fetchMetadata": false,
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "r_auth": "=coerce.toString($flow.headers.Authorization)",
+                  "r_cid": "=coerce.toString($flow.body.client_id)",
+                  "r_grant": "=coerce.toString($flow.body.grant_type)",
+                  "r_scope": "=coerce.toString($flow.body.scope)",
+                  "r_sec": "=coerce.toString($flow.body.client_secret)",
+                  "r_ttl": "=$property[\"Gateway.Token_TTL_Seconds\"]"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_auth\":{\"type\":\"string\"},\"r_grant\":{\"type\":\"string\"},\"r_cid\":{\"type\":\"string\"},\"r_sec\":{\"type\":\"string\"},\"r_scope\":{\"type\":\"string\"},\"r_ttl\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"parameters\":{\"type\":\"object\",\"properties\":{\"r_auth\":{\"type\":\"string\"},\"r_grant\":{\"type\":\"string\"},\"r_cid\":{\"type\":\"string\"},\"r_sec\":{\"type\":\"string\"},\"r_scope\":{\"type\":\"string\"},\"r_ttl\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"integer\"},\"error\":{\"type\":\"string\"},\"client_id\":{\"type\":\"string\"},\"scope\":{\"type\":\"string\"},\"expires_in\":{\"type\":\"integer\"},\"claims\":{\"type\":\"string\"},\"jwt_header\":{\"type\":\"string\"}}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"integer\"},\"error\":{\"type\":\"string\"},\"client_id\":{\"type\":\"string\"},\"scope\":{\"type\":\"string\"},\"expires_in\":{\"type\":\"integer\"},\"claims\":{\"type\":\"string\"},\"jwt_header\":{\"type\":\"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "description": "Check the client, compute claims",
+        "id": "TokenCheck",
+        "name": "TokenCheck",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "input": {
+              "mapping": {
+                "algorithm": "HS256",
+                "header": "=$activity[TokenCheck].Output.records[0].jwt_header",
+                "payload": "=$activity[TokenCheck].Output.records[0].claims",
+                "secret": "=$property[\"Gateway.Signing_Key\"]"
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/jwt",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"properties\":{\"header\":{\"type\":\"string\"},\"payload\":{\"type\":\"string\"},\"secret\":{\"type\":\"string\"},\"algorithm\":{\"type\":\"string\",\"enum\":[\"HS256\",\"HS384\",\"HS512\",\"RS256\",\"RS384\",\"RS512\",\"ES256\",\"ES384\",\"ES512\"]}},\"required\":[\"header\",\"payload\",\"secret\",\"algorithm\"],\"type\":\"object\"}",
+                "type": "json",
+                "value": "{\"properties\":{\"header\":{\"type\":\"string\"},\"payload\":{\"type\":\"string\"},\"secret\":{\"type\":\"string\"},\"algorithm\":{\"type\":\"string\",\"enum\":[\"HS256\",\"HS384\",\"HS512\",\"RS256\",\"RS384\",\"RS512\",\"ES256\",\"ES384\",\"ES512\"]}},\"required\":[\"header\",\"payload\",\"secret\",\"algorithm\"],\"type\":\"object\"}"
+              }
+            }
+          },
+          "settings": {
+            "mode": "Sign"
+          }
+        },
+        "description": "Sign the access token",
+        "id": "SignToken",
+        "name": "SignToken"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": {
+                "mapping": {
+                  "access_token": "=$activity[SignToken].signedToken",
+                  "expires_in": "=$activity[TokenCheck].Output.records[0].expires_in",
+                  "scope": "=$activity[TokenCheck].Output.records[0].scope",
+                  "token_type": "Bearer"
+                }
+              }
+            }
+          }
+        },
+        "description": "200 + token",
+        "id": "ReturnToken",
+        "name": "ReturnToken"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[TokenCheck].Output.records[0].status",
+              "data": {
+                "mapping": {
+                  "error": "=$activity[TokenCheck].Output.records[0].error"
+                }
+              }
+            }
+          }
+        },
+        "description": "OAuth error",
+        "id": "ReturnTokenError",
+        "name": "ReturnTokenError"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "body": "=$.body",
+            "headers": "=$.headers",
+            "method": "=$.method",
+            "requestURI": "=$.requestURI"
+          },
+          "output": {
+            "code": "=$.code",
+            "data": "=$.data"
+          }
+        },
+        "description": "OAuth 2.0 client-credentials token endpoint",
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "body": {
+              "fe_metadata": "{\"type\": \"object\", \"properties\": {\"grant_type\": {\"type\": \"string\"}, \"scope\": {\"type\": \"string\"}, \"client_id\": {\"type\": \"string\"}, \"client_secret\": {\"type\": \"string\"}}}",
+              "type": "json",
+              "value": "{\"type\": \"object\", \"properties\": {\"grant_type\": {\"type\": \"string\"}, \"scope\": {\"type\": \"string\"}, \"client_id\": {\"type\": \"string\"}, \"client_secret\": {\"type\": \"string\"}}}"
+            },
+            "headers": {
+              "fe_metadata": "[{\"parameterName\": \"Authorization\", \"type\": \"string\", \"repeating\": \"false\", \"required\": \"false\"}, {\"parameterName\": \"Content-Type\", \"type\": \"string\", \"repeating\": \"false\", \"required\": \"false\"}, {\"parameterName\": \"Accept\", \"type\": \"string\", \"repeating\": \"false\", \"required\": \"false\"}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Authorization\":{\"type\":\"string\"},\"Content-Type\":{\"type\":\"string\"},\"Accept\":{\"type\":\"string\"}},\"required\":[]}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "",
+          "Method": "POST",
+          "OutputValidation": false,
+          "Path": "/oauth/token",
+          "reqType": "application/json"
+        },
+        "trigger": "trigger://BankAPI.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/tibco/flogo-general/src/app/General/activity/jwt",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "type": "flogo:flow"
+}

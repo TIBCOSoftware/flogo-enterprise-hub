@@ -1,0 +1,146 @@
+{
+  "contrib": "",
+  "data": {
+    "description": "Files an expedited report with mock data",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MTAwfSwiUmV0dXJuIjp7IngiOjMwMCwieSI6MTAwfX0=",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to Return",
+        "to": "Return",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"RegulatoryReportingA2AServer\",\"properties\":{\"toolParams\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"case_number\":{\"type\":\"string\",\"description\":\"Existing safety case number, for example ICSR-2026-01588\"},\"destination\":{\"type\":\"string\",\"description\":\"The single health authority to file this report with. Filing with both requires two separate calls.\",\"enum\":[\"FDA\",\"EMA\"]}},\"required\":[\"case_number\",\"destination\"],\"additionalProperties\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"response\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}},\"required\":[]}"
+      },
+      "input": [
+        {
+          "name": "toolParams",
+          "schema": {
+            "type": "json",
+            "value": "{\"case_number\":{\"type\":\"string\"},\"destination\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "schema": {
+            "type": "json",
+            "value": "{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "name": "submit_expedited_report_flow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "@conditional": [
+                  {
+                    "$flow.toolParams.destination == 'FDA'": {
+                      "data": "{\"case_number\":\"ICSR-2026-01588\",\"case_version\":1,\"submission_id\":\"SUB-2026-FDA-004417\",\"destination\":\"FDA FAERS Electronic Submissions Gateway\",\"standard\":\"ICH E2B(R3)\",\"message_type\":\"ichicsr - initial expedited report\",\"transmitted_at\":\"2026-09-25T16:42:11Z\",\"acknowledgement\":{\"ack_code\":\"AA\",\"ack_meaning\":\"Application acknowledgement accepted - message loaded successfully\",\"received_at\":\"2026-09-25T16:43:05Z\",\"authority_case_id\":\"FAERS-29104778\"},\"reporting_clock\":\"15 calendar days\",\"submission_due_date\":\"2026-10-10\",\"days_remaining_at_submission\":15,\"compliance_status\":\"On time\",\"distribution\":[{\"recipient\":\"FDA FAERS\",\"status\":\"Accepted\",\"authority_case_id\":\"FAERS-29104778\"},{\"recipient\":\"EMA EudraVigilance\",\"status\":\"Not submitted - file separately with destination EMA\"},{\"recipient\":\"Investigator sites and IRB/IEC\",\"status\":\"Safety letter scheduled\"}],\"audit\":\"Submission recorded in the 21 CFR Part 11 audit trail under user svc-pv-gateway.\",\"message\":\"Expedited E2B(R3) report for ICSR-2026-01588 accepted by FDA (ack AA, authority case FAERS-29104778). This submission covers FDA only - call submit_expedited_report again with destination EMA to file with EudraVigilance. Submitted 15 days ahead of the 2026-10-10 deadline.\"}",
+                      "error": ""
+                    }
+                  },
+                  {
+                    "$flow.toolParams.destination == 'EMA'": {
+                      "data": "{\"case_number\":\"ICSR-2026-01588\",\"case_version\":1,\"submission_id\":\"SUB-2026-EMA-004418\",\"destination\":\"EMA EudraVigilance Gateway\",\"standard\":\"ICH E2B(R3)\",\"message_type\":\"ichicsr - initial expedited report\",\"transmitted_at\":\"2026-09-25T18:00:04Z\",\"acknowledgement\":{\"ack_code\":\"AA\",\"ack_meaning\":\"Application acknowledgement accepted - message loaded successfully\",\"received_at\":\"2026-09-25T18:01:12Z\",\"authority_case_id\":\"EV-2026-DE-0088431\"},\"reporting_clock\":\"15 calendar days\",\"submission_due_date\":\"2026-10-10\",\"days_remaining_at_submission\":15,\"compliance_status\":\"On time\",\"distribution\":[{\"recipient\":\"EMA EudraVigilance\",\"status\":\"Accepted\",\"authority_case_id\":\"EV-2026-DE-0088431\"},{\"recipient\":\"BfArM - national competent authority for site 0044 (DE)\",\"status\":\"Re-routed by EudraVigilance\"},{\"recipient\":\"Investigator sites and IRB/IEC\",\"status\":\"Safety letter scheduled\"}],\"audit\":\"Submission recorded in the 21 CFR Part 11 audit trail under user svc-pv-gateway.\",\"message\":\"Expedited E2B(R3) report for ICSR-2026-01588 accepted by EMA EudraVigilance (ack AA, authority case EV-2026-DE-0088431). BfArM was notified through the EudraVigilance re-routing rules. Submitted 15 days ahead of the 2026-10-10 deadline.\"}",
+                      "error": ""
+                    }
+                  },
+                  {
+                    "@otherwise": {
+                      "data": "",
+                      "error": "destination is required and must be exactly FDA or EMA. No report was submitted."
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "description": "Returns the mock submission receipt for the requested health authority.",
+        "id": "Return",
+        "name": "Return"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "toolParams": "=$.toolParams"
+          },
+          "output": {
+            "response": "=$.response"
+          }
+        },
+        "description": "Files an expedited report with mock data",
+        "schemas": {
+          "output": {
+            "customConversationStoreOpInput": {
+              "fe_metadata": "{\r\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"conversationId\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"message\": {\r\n      \"type\": \"object\",\r\n      \"properties\": {\r\n        \"role\": {\r\n          \"type\": \"string\",\r\n          \"enum\":[\"user\", \"assistant\", \"system\", \"tool\"]\r\n        },\r\n        \"content\": {\r\n          \"type\": \"string\"\r\n        },\r\n        \"metadata\": {\r\n          \"type\": \"object\"\r\n        }\r\n      },\r\n      \"required\": [\r\n        \"role\",\r\n        \"content\",\r\n        \"metadata\"\r\n      ]\r\n    }\r\n  },\r\n  \"required\": [\r\n    \"conversationId\",\r\n    \"message\"\r\n  ]\r\n}",
+              "type": "json",
+              "value": "{\r\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"conversationId\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"message\": {\r\n      \"type\": \"object\",\r\n      \"properties\": {\r\n        \"role\": {\r\n          \"type\": \"string\",\r\n          \"enum\":[\"user\", \"assistant\", \"system\", \"tool\"]\r\n        },\r\n        \"content\": {\r\n          \"type\": \"string\"\r\n        },\r\n        \"metadata\": {\r\n          \"type\": \"object\"\r\n        }\r\n      },\r\n      \"required\": [\r\n        \"role\",\r\n        \"content\",\r\n        \"metadata\"\r\n      ]\r\n    }\r\n  },\r\n  \"required\": [\r\n    \"conversationId\",\r\n    \"message\"\r\n  ]\r\n}"
+            },
+            "customGuardrailInput": {
+              "fe_metadata": "{\r\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"isRequest\": {\r\n      \"type\": \"boolean\"\r\n    }\r\n  },\r\n  \"required\": [\r\n    \"data\",\"isRequest\"\r\n ]\r\n}",
+              "type": "json",
+              "value": "{\r\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"isRequest\": {\r\n      \"type\": \"boolean\"\r\n    }\r\n  },\r\n  \"required\": [\r\n    \"data\",\"isRequest\"\r\n ]\r\n}"
+            },
+            "toolParams": {
+              "fe_metadata": "{\"case_number\":\"ICSR-2026-01588\",\"destination\":\"FDA\"}",
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"case_number\":{\"type\":\"string\",\"description\":\"Existing safety case number, for example ICSR-2026-01588\"},\"destination\":{\"type\":\"string\",\"description\":\"The single health authority to file this report with. Filing with both requires two separate calls.\",\"enum\":[\"FDA\",\"EMA\"]}},\"required\":[\"case_number\",\"destination\"],\"additionalProperties\":false}"
+            }
+          },
+          "reply": {
+            "customConversationStoreOpOutput": {
+              "fe_metadata": "{\r\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"success\": {\r\n      \"type\": \"boolean\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n  },\r\n  \"required\": [\r\n    \"success\"\r\n  ]\r\n}",
+              "type": "json",
+              "value": "{\r\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"success\": {\r\n      \"type\": \"boolean\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n  },\r\n  \"required\": [\r\n    \"success\"\r\n  ]\r\n}"
+            },
+            "response": {
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}",
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "agentSkillExamples": "Submit the expedited report for ICSR-2026-01588 to the FDA.|File case ICSR-2026-01588 with EMA EudraVigilance.|Transmit the 15-day report for this SUSAR to both agencies.",
+          "agentSkillTags": "submit_expedited_report,e2b,susar,expedited reporting,fda,ema,regulatory submission",
+          "agentToolDescription": "File an expedited report for an existing safety case to one health authority. The destination must be exactly FDA or EMA - each call files with a single authority, so call this tool twice to file with both. Returns the submission id, the acknowledgement code, the timestamp and the time left on the reporting clock. Only call this for a case that already exists and needs expedited reporting.",
+          "agentToolName": "submit_expedited_report",
+          "customConversationStoreOperation": "STORE",
+          "customGuardrailType": "BOTH",
+          "handlerType": "Tool"
+        },
+        "trigger": "trigger://RegulatoryReportingA2AServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/contrib/activity/actreturn"
+  ],
+  "type": "flogo:flow"
+}
