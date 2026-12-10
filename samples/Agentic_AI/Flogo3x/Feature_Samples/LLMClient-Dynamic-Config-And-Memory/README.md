@@ -288,7 +288,7 @@ In the [InsuranceClaimsProcessor](../InsuranceClaimsProcessor/) sample, MCP and 
 
 - **TIBCO Flogo® 3.0.0 or later**. For more information, please refer [documentation](https://docs.tibco.com/pub/flogo/latest/doc/html/Default.htm#connectors/agentic-AI/agentic-AI-overview.htm)
 - An **OpenAI API key** (or swap for Anthropic, Gemini, Ollama, or vLLM in the LLM configuration properties)
-- A WebSocket client for testing: [Flogo Chatbot](../../Chatbot/) (included in this repo) or [websocat](https://github.com/vi/websocat)
+- A WebSocket client for testing: [Flogo Chatbot](../../../Chatbot/) (included in this repo) or [websocat](https://github.com/vi/websocat)
 
 ---
 
@@ -312,7 +312,7 @@ In the [InsuranceClaimsProcessor](../InsuranceClaimsProcessor/) sample, MCP and 
 
    **Flogo Chatbot** (browser UI — included in this repo):
    ```bash
-   cd ../../Chatbot
+   cd ../../../Chatbot
    npm install
    npm start
    ```
