@@ -73,7 +73,7 @@ Developer settings → your token → **Configure SSO**). External developers do
 
 Open your assistant in the **root of your contribution repo**, on your V2 branch:
 
-- **Slash command:** `/migrate-v2-to-v3`
+- **Slash command:** `/migrate-flogo-ext-2x-to-3x`
 - **Natural language:** *"Migrate this Flogo contribution to V3."*
 
 It works in two modes and picks the right one itself:

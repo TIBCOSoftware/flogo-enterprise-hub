@@ -675,7 +675,7 @@ A 2.x contribution has some or all of the following:
 
 ### With the AI skill (recommended)
 
-This folder contains an AI-agent skill, `migrate-v2-to-v3`, that migrates a full repository or standalone contribution folders. Point your coding agent at [`../SKILL.md`](../SKILL.md) and the folder or repository to migrate. The skill:
+This folder contains an AI-agent skill, `migrate-flogo-ext-2x-to-3x`, that migrates a full repository or standalone contribution folders. Point your coding agent at [`../SKILL.md`](../SKILL.md) and the folder or repository to migrate. The skill:
 
 - backs up the original and migrates the UI in place;
 - replaces the build tooling with the files from [§7](#7-build-and-package);

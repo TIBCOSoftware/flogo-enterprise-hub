@@ -1,5 +1,5 @@
 ---
-name: migrate-v2-to-v3
+name: migrate-flogo-ext-2x-to-3x
 description: Migrate a Flogo contribution (connector) UI from V2 (Angular 2 + wi-studio, Gulp/Babel/npm) to V3 (@tibcosoftware/flogo-contrib-sdk + flogo-core-sdk, Vite, pnpm). Rewrites TypeScript handlers into merged *.module.ts files, replaces legacy tooling, and applies V3 descriptor conventions. Works on a full repo or on standalone activity/trigger/connector folders. First checks whether migration is needed at all, and stops with "no changes required" if there is no V2 UI code and no legacy flogo-lib Go. Go code is not changed, except two optional, user-approved steps (porting legacy flogo-lib Go code to project-flogo/core, and updating the project-flogo modules in go.mod).
 ---
 
@@ -10,7 +10,7 @@ Converts a V2 Flogo contribution repo into the V3 project shape. The changes are
 ## Usage
 
 ```bash
-/migrate-v2-to-v3            # run from the root of the contribution repo, on the V2 branch
+/migrate-flogo-ext-2x-to-3x            # run from the root of the contribution repo, on the V2 branch
 ```
 
 ## Reference files
