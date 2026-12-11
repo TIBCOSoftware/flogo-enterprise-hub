@@ -31,7 +31,7 @@ An **Invoke AI Agent Trigger Activity** (`callagent`) bridges the two worlds: it
 
 ## Samples in This Directory
 
-### 1. [Healthcare Patient Support Agent with HIPAA Guardrails](./Healthcare-Compliance-Agent/)
+### 1. [Healthcare Patient Support Agent with HIPAA Guardrails](./Feature_Samples/Healthcare-Compliance-Agent/)
 **Agent Trigger + Custom Guardrail + Custom Conversation Store + Custom Tools**
 
 A HIPAA-aware patient support assistant built with OpenAI GPT-5.4. Features a custom PHI guardrail that redacts SSN, Date-of-Birth, and Medical Record Numbers (MRN) from every LLM input and output — and a file-based custom conversation store that provides a persistent, auditable session history.
@@ -40,7 +40,7 @@ A HIPAA-aware patient support assistant built with OpenAI GPT-5.4. Features a cu
 
 ---
 
-### 2. [Mobile Customer Care Multi-Agent Hub](./Mobile-Customer-Care-Multi-Agent/)
+### 2. [Mobile Customer Care Multi-Agent Hub](./Feature_Samples/Mobile-Customer-Care-Multi-Agent/)
 **AIAgent Activity + List of Agents for Handoff + Invoke AI Agent Trigger + Multi-hop Handoff**
 
 A mobile company's AI-powered customer support hub where one **AI Agent Activity** acts as an intelligent dispatcher with a configurable list of three specialist Agent Triggers: *BillingSpecialistAgent*, *TechnicalSupportAgent*, and *UpgradeAdvisorAgent*. Demonstrates the "List of Agents for Handoff" feature and contrasts non-deterministic AI routing with deterministic `InvokeAIAgentTrigger` routing side by side in the same app.
@@ -49,7 +49,7 @@ A mobile company's AI-powered customer support hub where one **AI Agent Activity
 
 ---
 
-### 3. [Smart Supply Chain Assistant](./Smart-Supply-Chain-Assistant/)
+### 3. [Smart Supply Chain Assistant](./Feature_Samples/Smart-Supply-Chain-Assistant/)
 **Agent Trigger + List of MCP Servers + Custom Tool**
 
 A procurement intelligence assistant demonstrating two key features working together: the **List of MCP Servers** (connecting one Agent Trigger to two independently running Flogo MCP Servers simultaneously) and a **custom `CreatePurchaseOrder` tool** (a Flogo flow the LLM can call to write data back into the system). The agent queries live inventory and supplier data via MCP, then creates purchase orders through the custom tool — all in one natural language conversation.
@@ -58,7 +58,7 @@ A procurement intelligence assistant demonstrating two key features working toge
 
 ---
 
-### 4. [Travel Itinerary Planner with A2A Server](./Travel-Itinerary-Planner/)
+### 4. [Travel Itinerary Planner with A2A Server](./Feature_Samples/Travel-Itinerary-Planner/)
 **Agent Trigger + A2A Server + Remote Agents + Invoke AI Agent Trigger**
 
 A conference travel coordination system demonstrating the **Agent-to-Agent (A2A) protocol** — two independent Flogo apps collaborating via HTTP. A reusable **TravelPlannerAgent** (A2A Server on port 9898) exposes flight search, hotel search, weather forecast, and itinerary building tools. An **EventTravelCoordinator** (Local Agent) adds event-specific intelligence (venue details, partner hotels, attendee registration) and delegates travel operations to the A2A Server via the `remoteAgents` list.
@@ -67,7 +67,7 @@ A conference travel coordination system demonstrating the **Agent-to-Agent (A2A)
 
 ---
 
-### 5. [AI-Powered Incident Triage Agent](./Ai-Triage-Agent/)
+### 5. [AI-Powered Incident Triage Agent](./Feature_Samples/Ai-Triage-Agent/)
 **AI Agent Activity + MCP Tools + ServiceNow Integration + Real-Time Dashboard**
 
 An intelligent incident triage system that watches an integration middleware error stream and slashes ServiceNow ticket noise by ~90%. Each incoming error event is validated, reasoned over by a Flogo AI Agent, then acted on: the LLM decides whether the event is a new unique incident, a duplicate of an existing open ticket, or bad data — and calls the right MCP tool accordingly. For every new incident it also synthesises a resolution recommendation from past resolved tickets and attaches it immediately.
@@ -76,7 +76,7 @@ An intelligent incident triage system that watches an integration middleware err
 
 ---
 
-### 6. [Insurance Claims Processor with LLM Client Activity](./InsuranceClaimsProcessor/)
+### 6. [Insurance Claims Processor with LLM Client Activity](./Feature_Samples/InsuranceClaimsProcessor/)
 **LLM Client Activity + MCP Server + A2A Server + Sequential Chaining**
 
 An insurance claims processing pipeline demonstrating the **LLM Client Activity** — a lightweight, stateless alternative to the AI Agent Activity for one-shot LLM inference. A REST API chains two LLM Client Activity calls: step 1 verifies policy coverage via an MCP Server, step 2 assesses fraud risk via an A2A Server agent, and the combined results produce an APPROVE/REVIEW/DENY recommendation. Three independent Flogo apps collaborate: orchestrator, policy MCP server, and fraud detection A2A agent.
@@ -85,7 +85,7 @@ An insurance claims processing pipeline demonstrating the **LLM Client Activity*
 
 ---
 
-### 7. [Dynamic Semantic Tool Selection at Scale](./DynamicSemanticToolSelectionAtScale/)
+### 7. [Dynamic Semantic Tool Selection at Scale](./Feature_Samples/DynamicSemanticToolSelectionAtScale/)
 **LLM Client Activity + AI Agent Activity + filteredToolNames + 3 MCP Servers (150 Tools)**
 
 An IT Service Desk orchestrator that handles natural-language requests across **150 tools** spread over three MCP Servers using a **two-step tool selection pattern**. Step 1: an LLM Client Activity reads a text catalog of all 150 tool names and returns a JSON array of relevant tools. Step 2: an AI Agent Activity receives the filtered tool names via `filteredToolNames` and executes only those tools. Includes a comparison app (`ITServiceDeskDirect`) that sends all 150 tools directly — demonstrating the OpenAI 128-tool API limit that the two-step pattern solves.
@@ -94,7 +94,7 @@ An IT Service Desk orchestrator that handles natural-language requests across **
 
 ---
 
-### 8. [Scheduled Reasoning Agent](./ScheduledReasoningAgent/)
+### 8. [Scheduled Reasoning Agent](./Feature_Samples/ScheduledReasoningAgent/)
 **LLM Client Activity + Timer Trigger + MCP Server + File Write + Send Mail**
 
 A timer-triggered autonomous agent that fires every Monday at 8am, queries a Sales Data MCP Server, generates a structured analysis report, converts it to a professional styled HTML document via a third LLM call, saves it to disk, and emails it to stakeholders — all with zero human interaction. A REST trigger is also provided for on-demand testing. Demonstrates three-step LLM chaining with different temperatures per step, File Write for report persistence, and Send Mail for automated delivery.
@@ -103,7 +103,7 @@ A timer-triggered autonomous agent that fires every Monday at 8am, queries a Sal
 
 ---
 
-### 9. [IT Help Desk Advisor with Memory Conversation Store and Dynamic MCP/A2A Configuration](./LLMClient-Dynamic-Config-And-Memory/)
+### 9. [IT Help Desk Advisor with Memory Conversation Store and Dynamic MCP/A2A Configuration](./Feature_Samples/LLMClient-Dynamic-Config-And-Memory/)
 **LLM Client Activity + Memory Conversation Store + Dynamic mcpServerConfigs + Dynamic a2aServerConfigs**
 
 A multi-turn IT help desk advisor demonstrating the **Memory Conversation Store** (in-memory multi-turn conversation history keyed by `conversationId`) and **Dynamic MCP/A2A Server Configuration** (`mcpServerConfigs` and `a2aServerConfigs` as activity inputs instead of connection-level settings). An employee describes a WiFi issue, receives KB-guided troubleshooting steps across multiple turns, and escalates to a support ticket — all within one continuous conversation.
@@ -121,7 +121,7 @@ A multi-turn IT help desk advisor demonstrating the **Memory Conversation Store*
 ## Quick Start
 
 1. Clone or download this repository.
-2. Open a sample folder under `samples/Agentic_AI/Flogo3x/<sample-name>/` in VS Code with the TIBCO Flogo® 3 extension. The extension detects each Flogo 3 project (a folder containing `app.fgmd`).
+2. Open a sample folder under `samples/Agentic_AI/Flogo3x/Feature_Samples/<sample-name>/` in VS Code with the TIBCO Flogo® 3 extension. The extension detects each Flogo 3 project (a folder containing `app.fgmd`).
 3. Open each app's `.fgprops` file and set the App Properties for your environment (LLM provider, model, API key, ports, backend URLs).
 4. Click the **Flogo 3** icon in the VS Code activity bar → in **RUNTIME EXPLORER**, add a Local Runtime with the **+** button, set any required environment variables, and **Save**.
 5. In **FLOGO3: WORKSPACE APPS EXPLORER**, select an app module → right-click → **Run As Executable**. The native binary is produced in the app's `bin/` folder and logs stream to the integrated terminal.
