@@ -1,6 +1,6 @@
 ---
 name: migrate-v2-to-v3
-description: Migrate a Flogo contribution (connector) UI from V2 (Angular 2 + wi-studio, Gulp/Babel/npm) to V3 (@tibcosoftware/flogo-contrib-sdk + flogo-core-sdk, Vite, pnpm). Rewrites TypeScript handlers into merged *.module.ts files, replaces legacy tooling, and applies V3 descriptor conventions. Works on a full repo or on standalone activity/trigger/connector folders. First checks whether migration is needed at all, and stops with "no changes required" if there is no V2 UI code and no legacy flogo-lib Go. Go code is not changed, except two optional, user-approved steps: porting legacy flogo-lib Go code to project-flogo/core, and updating the project-flogo modules in go.mod.
+description: Migrate a Flogo contribution (connector) UI from V2 (Angular 2 + wi-studio, Gulp/Babel/npm) to V3 (@tibcosoftware/flogo-contrib-sdk + flogo-core-sdk, Vite, pnpm). Rewrites TypeScript handlers into merged *.module.ts files, replaces legacy tooling, and applies V3 descriptor conventions. Works on a full repo or on standalone activity/trigger/connector folders. First checks whether migration is needed at all, and stops with "no changes required" if there is no V2 UI code and no legacy flogo-lib Go. Go code is not changed, except two optional, user-approved steps (porting legacy flogo-lib Go code to project-flogo/core, and updating the project-flogo modules in go.mod).
 ---
 
 # Migrate a Flogo Contribution from V2 to V3
@@ -81,7 +81,7 @@ If the input mixes both (e.g. a repo where some folders were copied in by hand),
 2. Find the contribution root `src/app/<Category>/`, which contains `contribution.json`. Set `CATEGORY` to the folder name, e.g. `MyService`.
 3. Read `CATEGORY` from `contribution.json` → `"category"` (not `"name"`, which is a display title) and confirm it matches the folder. Read `VERSION` from `contribution.json` → `"version"`.
 4. Create a working branch from the V2 branch, for example `git checkout -b v3/migrate`, unless the user is already on one they want to use. Ask the user for the branch name if their repo has a convention.
-5. **Go baseline:** run `cd src/app/<Category> && go vet ./... ; go build ./... ; go test ./...` on the untouched V2 code and record which packages fail. Step 7 compares against this list. Failures that already exist (old tests, tests that need live credentials, new `go vet` checks) are reported, not fixed. If the baseline can't even build because of the environment (e.g. "inconsistent vendoring"), record that, then also try `-mod=readonly`, or `-mod=mod` if `vendor/` is stale, and use whichever works for both baseline and verification. Don't change `go.mod` or `vendor/`.
+5. **Go baseline:** run `cd src/app/<Category> && go vet ./... ; go build ./... ; go test ./...` on the untouched V2 code and record which packages fail. Step 7 compares against this list. Failures that already exist (old tests, tests that need live credentials, new `go vet` checks) are reported, not fixed. If the baseline can't even build because of the environment (e.g. "inconsistent vendoring"), record that, then also try `-mod=readonly` and use whichever works for both baseline and verification. If it still fails because `go.mod` or `go.sum` would need updating, don't use `-mod=mod` in the repo: it rewrites those files. Either run the baseline and the Step 7 checks in a throwaway copy of `src/app/<Category>` (where `-mod=mod` is safe), or report Go as **not verified**. Never change `go.mod`, `go.sum` or `vendor/` in the repo at this point.
 
 ## Step 1: Inventory and STOP scan
 
@@ -119,6 +119,7 @@ Delete each of these **if present**, searching the whole repo with `git ls-files
 - **Angular CLI app scaffold under `src/app/`** (not inside `<Category>`): `app.component.*`, `app.module.ts`
 - A committed `dist/`
 - `index.ts` barrel files inside contribution folders
+- **Compiled V2 JavaScript next to migrated sources:** for every handler, wrapper, helper or barrel `.ts` that Steps 4–5 migrate or delete, remove the generated `.js` and `.js.map` with the same base name (e.g. `activity.js` beside `activity.ts`). The packaging commands in the guide copy stray `.js` files into `dist` after compiling, which would overwrite the fresh V3 modules or bring back deleted empty handlers. Delete only generated output (a same-named `.ts` exists or existed, or the file ends with a `//# sourceMappingURL=` line); keep unrelated hand-written JavaScript.
 - A CI-scripts submodule that only served the V2 build, if the user agreed in Step 1: `git rm` the submodule path if it is checked in, and remove its `.gitmodules` entry
 
 Use `git rm` for deletions.
@@ -170,7 +171,7 @@ For every contribution with a UI handler, follow `references/api-mapping.md` and
    **Avoid `.subscribe` as much as possible.** Handlers and helpers return Observable chains; the platform subscribes. Rewrite each `.subscribe` into `pipe` operators (`map`, `switchMap`/`mergeMap`, `forkJoin`, `tap`, `catchError`) per `api-mapping.md` §6a, moving the callback logic into the operator unchanged. Keep a `.subscribe` only when removing it would change behaviour, i.e. a fire-and-forget call in a method that can't return an Observable. List every remaining `.subscribe` in the report with a reason. Port other V2 code as-is, even if it looks odd: calls whose result is unused, `console.log`, `setError(...)` without `setValid(false)`, checks for action names the descriptor doesn't declare, unused fields. Keep the V2 class name.
 7. The old handler file is gone after the `git mv`. Delete any `index.ts` barrel.
 8. Helper files (Step 5) follow the same `Observable.create` and `.subscribe` rules.
-9. If the handler is empty (all methods return `null`), commented out or deprecated, **delete it and don't create a module file** (see the example).
+9. If the handler is empty (all methods return `null`), commented out or deprecated, **delete it and don't create a module file** (see the example). If that leaves no `.ts` input in the repo (every handler empty and no helpers), skip `pnpm install`, `typecheck` and `compile` in Step 7 (and F4 in folder mode): TypeScript fails with no inputs and the Vite build has no entries. Report the category as **descriptor-only** and say the UI checks were skipped for that reason.
 10. Connectors: apply the Save-button and validation conventions in `api-mapping.md` → "Connector conventions" and `example-connector.md`.
 
 ## Step 5: Migrate helper TypeScript files
@@ -253,16 +254,13 @@ Do this only after Step 7 passes, and only if the user agrees (ask once, after S
 
 1. In `src/app/<Category>/`, list the `github.com/project-flogo/*` modules that `go.mod` requires **directly** (lines without `// indirect`). Show available updates with `go list -m -u github.com/project-flogo/...`; it also lists indirect modules, which you don't update (tidy handles them).
 2. If a `replace` directive points any of them elsewhere, leave that module alone and report it.
-3. Update only those direct modules: `go get github.com/project-flogo/core@latest github.com/project-flogo/flow@latest ...` (only the ones listed in step 1), then `go mod tidy`. If `vendor/` exists, also run `go mod vendor`.
-4. Review `git diff go.mod`. Expected changes are the project-flogo lines, indirect dependencies they pulled up, and possibly the `go` or `toolchain` line. Report every changed line outside project-flogo, and say if the `go` line went up (CI and contributors need that Go version).
-5. Re-run `go vet ./... ; go build ./... ; go test ./...` and compare with the Step 0 baseline. If anything **new** fails, restore `go.mod`, `go.sum` and `vendor/` with `git checkout -- <files>`, and report the failure and the versions that caused it. Don't change Go code to make an upgrade compile.
+3. **Snapshot first.** Copy `go.mod`, `go.sum` and `vendor/` (if present) exactly as they are now, including any Step 7a changes, to a sibling directory outside the repo, e.g. `../<Category>.go-pre-7b/`. Then record a baseline with `go vet ./... ; go build ./... ; go test ./...` on this state. Don't reuse the Step 0 baseline or the F0 backup: Step 7a may have changed these files since.
+4. Update only those direct modules: `go get github.com/project-flogo/core@latest github.com/project-flogo/flow@latest ...` (only the ones listed in step 1), then `go mod tidy`. If `vendor/` exists, also run `go mod vendor`.
+5. Review the change with `diff -u <snapshot>/go.mod go.mod` (or `git diff go.mod` if Step 7a was committed). Expected changes are the project-flogo lines, indirect dependencies they pulled up, and possibly the `go` or `toolchain` line. Report every changed line outside project-flogo, and say if the `go` line went up (CI and contributors need that Go version).
+6. Re-run `go vet ./... ; go build ./... ; go test ./...` and compare with the step 3 baseline. If anything **new** fails, **restore from the snapshot**: delete `vendor/` if the snapshot has none, then copy `go.mod`, `go.sum` and `vendor/` back, and confirm `go build ./...` matches the baseline again. Don't use `git checkout -- go.mod go.sum vendor`: in the default no-commit workflow that would also undo the Step 7a port. Report the failure and the versions that caused it. Don't change Go code to make an upgrade compile.
+7. Delete the snapshot once the update is kept or rolled back, and say which in the report.
 
-In folder mode, offer this only if the input has its own `go.mod`, and run it in that directory. There may be no git, so replace steps 4–5 with:
-- **Before step 3:** snapshot `go.mod`, `go.sum` and `vendor/` (if present) to `<input-root>.go-pre-7b/`, a sibling outside the input like the F0 backup. Don't reuse the F0 backup; Step 7a may have changed `go.mod` since. Then record a baseline with `go vet ./... ; go build ./... ; go test ./...`.
-- **Review:** `diff -u <input-root>.go-pre-7b/go.mod go.mod` instead of `git diff`.
-- **Verify:** run the same three commands and compare with that baseline (F4 step 5 runs no tests, so it isn't enough here).
-- **Rollback** on any new failure: delete `vendor/` if the snapshot has none, then copy `go.mod`, `go.sum` and `vendor/` back from the snapshot, and confirm `go build ./...` matches the baseline again.
-- Delete the snapshot once the update is kept or rolled back, and say which in the F5 report.
+In folder mode, offer this only if the input has its own `go.mod`, and run it in that directory. The snapshot approach above needs no git.
 
 ## Step 8: Report
 
@@ -312,7 +310,7 @@ Apply **Steps 4–5** to each folder. Without git, the move in Step 4.1 is a pla
 
 Review each module against the backup with `diff -u -w <backup>/<path>/<handler>.ts <path>/<name>.module.ts` and `node <skill-dir>/scripts/check-literals.mjs <backup>/<path>/<handler>.ts <path>/<name>.module.ts`. Use the same rules as Step 7; splitting one import block into a contrib-sdk block and a core-sdk block counts as an imports hunk.
 
-Also delete these legacy files if they sit inside a folder: `index.ts`, `*.spec.ts`, and V2 deploy scripts. Run the Step 7 forbidden-import and `.subscribe` greps against the input root, excluding the backup. The line-ending rules from Step 7 apply too: keep CRLF if the V2 files use it, and don't use `sed -i`.
+Also delete these legacy files if they sit inside a folder: `index.ts`, `*.spec.ts`, V2 deploy scripts, and compiled V2 `.js` / `.js.map` files next to a migrated or deleted `.ts` (see Step 2). Run the Step 7 forbidden-import and `.subscribe` greps against the input root, excluding the backup. The line-ending rules from Step 7 apply too: keep CRLF if the V2 files use it, and don't use `sed -i`.
 
 ### F3: Descriptor conventions
 Apply **Step 6** to any `connector.json`:

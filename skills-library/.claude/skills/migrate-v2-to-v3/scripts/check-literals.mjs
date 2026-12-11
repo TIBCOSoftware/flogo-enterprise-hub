@@ -4,6 +4,9 @@
 // Counts occurrences, so removing one of two identical literals is reported.
 // Works for TypeScript and Go. Comments and module specifiers (TS import/export-from, Go import lines and
 // blocks) are ignored. Exit code 1 on any difference.
+// Known limits: this is a lightweight scanner, not a full tokenizer. It does not track nested template
+// literals (a template inside a `${...}` of another template) or a regex literal that follows the closing
+// parenthesis of a control-flow header such as `if (x) /re/.test(y)`. Review those by eye in the diff.
 import { readFileSync } from "node:fs";
 
 // Characters after which a "/" starts a regex literal rather than a division.

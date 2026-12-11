@@ -202,7 +202,7 @@ The other branches (`Login` and field visibility by auth type) are unchanged apa
 
 ---
 
-## 6. `action()`: Login only, no Save or duplicate-name check
+## 6. `action()`: Login and Save kept, duplicate-name check removed
 
 **V2** (abridged)
 
@@ -250,7 +250,7 @@ The other branches (`Login` and field visibility by auth type) are unchanged apa
 
 ```ts
     action = (name: string, context: IConnectorContribution): Observable<IActionResult> | IActionResult => {
-        if (name === "Login") {
+        if (name === "Login" || name === "Save") {
             let grantType = context.getField("grantType").value;
             if (grantType === "Client Credentials") {
                 return this.getOauthConfig(context).pipe(
@@ -284,7 +284,7 @@ The other branches (`Login` and field visibility by auth type) are unchanged apa
 ```
 
 What changed:
-- **Save.** This connector's Save branch did nothing but the duplicate-name check, so Save is no longer handled in TS; every other action name returns `null`. The Save button still exists because `connector.json` keeps `{"name": "Save"}` (§8). If a Save branch does more, such as a connectivity test, keep that part (SKILL.md Step 6).
+- **Save.** In V2, `Login` and `Save` shared one branch: the duplicate-name check, then the token request (Client Credentials) or the OAuth popup result. Only the duplicate-name check is removed. `Save` still runs the token fetch, so the V3 branch keeps `if (name === "Login" || name === "Save")`. The Save button also needs `{"name": "Save"}` in `connector.json` (§8). If a connector's Save branch did nothing but the duplicate check and return a plain result, the whole branch goes instead (SKILL.md Step 6).
 - **Duplicate-name check.** Removed, together with the `getConnections` call that only fed it. Its literals (`"ACME-1000"`, the message) show as removed in check-literals; that's expected.
 - **Nested subscribes.** `getOauthConfig(...).subscribe(config => request.send().subscribe(...))` becomes `getOauthConfig(...).pipe(switchMap(config => request.send().pipe(...)))`.
 - **HTTP response and errors.**

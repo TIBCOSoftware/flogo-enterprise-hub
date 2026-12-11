@@ -30,7 +30,7 @@ Contributions are grouped by **category**, which is the folder and palette group
 What changed from 2.x:
 
 - **Go:** the runtime API is `github.com/project-flogo/core`. Code written for `github.com/TIBCOSoftware/flogo-lib` doesn't run on 3.x.
-- **UI:** Angular modules (`NgModule`, `@Injectable`, `wi-studio`) are gone. A UI file is a plain ES module whose `export default` is a class. You compile it yourself, with Vite, before loading it.
+- **UI:** Angular modules (`NgModule`, `@Injectable`, `wi-studio`) are gone. A UI file is a plain ES module whose `export default` is a class. You compile and bundle it yourself, with Vite, before loading it.
 - **Services:** the class receives services such as connections, HTTP proxying and app configuration from a context object. It no longer uses static utility classes.
 
 ## 2. Prerequisites
@@ -334,6 +334,7 @@ package ticker
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/project-flogo/core/data/coerce"
@@ -376,13 +377,23 @@ func (t *Trigger) Initialize(ctx trigger.InitContext) error {
 
 // Start starts one ticker per handler.
 func (t *Trigger) Start() error {
-	t.stop = make(chan struct{})
-	for _, h := range t.handlers {
-		interval, err := coerce.ToInt(h.Settings()["intervalMs"])
+	// Validate every interval before starting any worker: time.NewTicker panics
+	// on a zero or negative duration, which would crash the whole app.
+	intervals := make([]time.Duration, len(t.handlers))
+	for i, h := range t.handlers {
+		ms, err := coerce.ToInt(h.Settings()["intervalMs"])
 		if err != nil {
 			return err
 		}
-		go t.run(h, time.Duration(interval)*time.Millisecond)
+		if ms <= 0 {
+			return fmt.Errorf("intervalMs must be greater than 0, got %d", ms)
+		}
+		intervals[i] = time.Duration(ms) * time.Millisecond
+	}
+
+	t.stop = make(chan struct{})
+	for i, h := range t.handlers {
+		go t.run(h, intervals[i])
 	}
 	return nil
 }
