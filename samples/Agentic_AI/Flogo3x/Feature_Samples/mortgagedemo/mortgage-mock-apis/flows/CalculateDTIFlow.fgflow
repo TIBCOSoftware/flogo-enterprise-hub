@@ -1,0 +1,175 @@
+{
+  "contrib": "W3siaWQiOiJHZW5lcmFsIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IkdlbmVyYWwiLCJyZWYiOiJnaXRodWIuY29tL3RpYmNvL2Zsb2dvLWdlbmVyYWwvc3JjL2FwcC9HZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJ0YWciOiIzLjYuMTktYjg1OCIsInZlcnNpb24iOiIzLjYuMTkifV0=",
+  "data": {
+    "description": "Returns DTI calculation — monthly obligations $3,100 on income $10,417 = 29.8% DTI (AFFORDABLE)",
+    "explicitReply": true,
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MjAwfSwiTG9nUmVxdWVzdCI6eyJ4IjozNTAsInkiOjIwMH0sIlJldHVybiI6eyJ4Ijo2MDAsInkiOjIwMH19",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "start",
+        "to": "LogRequest",
+        "type": "label"
+      },
+      {
+        "from": "LogRequest",
+        "id": 2,
+        "label": "return calculation",
+        "to": "Return",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"object\",\"properties\":{}}}}",
+        "output": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"number\"},\"responseBody\":{\"type\":\"object\",\"properties\":{}}}}"
+      },
+      "input": [
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "float64"
+        },
+        {
+          "name": "responseBody",
+          "type": "object"
+        }
+      ]
+    },
+    "name": "CalculateDTIFlow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "Flow entry point",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "logLevel": "",
+            "message": "Mock DTI Calculation API called — DTI 29.8% (AFFORDABLE, under 43% threshold)"
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          }
+        },
+        "description": "Log incoming DTI calculation request",
+        "id": "LogRequest",
+        "name": "LogRequest"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "responseBody": {
+                "mapping": {
+                  "affordabilityFlag": "AFFORDABLE",
+                  "dtiPercent": "29.8%",
+                  "dtiRatio": 0.298,
+                  "existingMonthlyDebts": 1250,
+                  "headroom": 1381.67,
+                  "maxAllowedDTI": 0.43,
+                  "monthlyIncome": 10416.67,
+                  "proposedMortgagePayment": 1850,
+                  "totalMonthlyObligations": 3100
+                }
+              }
+            }
+          }
+        },
+        "description": "Return DTI calculation result — 29.8% DTI is within acceptable limits",
+        "id": "Return",
+        "name": "Return"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "headers": "=$.headers",
+            "requestURI": "=$.requestURI",
+            "method": "=$.method"
+          },
+          "output": {
+            "code": "=$.code",
+            "responseBody": "=$.responseBody"
+          }
+        },
+        "description": "Returns DTI calculation — monthly obligations $3,100 on income $10,417 = 29.8% DTI (AFFORDABLE)",
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "body": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{}}"
+            },
+            "headers": {
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"monthlyIncome\":{\"type\":\"number\"},\"existingMonthlyDebts\":{\"type\":\"number\"},\"proposedMortgagePayment\":{\"type\":\"number\"},\"totalMonthlyObligations\":{\"type\":\"number\"},\"dtiRatio\":{\"type\":\"number\"},\"dtiPercent\":{\"type\":\"string\"},\"affordabilityFlag\":{\"type\":\"string\"},\"maxAllowedDTI\":{\"type\":\"number\"},\"headroom\":{\"type\":\"number\"}}}",
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"monthlyIncome\":{\"type\":\"number\"},\"existingMonthlyDebts\":{\"type\":\"number\"},\"proposedMortgagePayment\":{\"type\":\"number\"},\"totalMonthlyObligations\":{\"type\":\"number\"},\"dtiRatio\":{\"type\":\"number\"},\"dtiPercent\":{\"type\":\"string\"},\"affordabilityFlag\":{\"type\":\"string\"},\"maxAllowedDTI\":{\"type\":\"number\"},\"headroom\":{\"type\":\"number\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "APISpecPath": "/calculate-dti",
+          "Method": "GET",
+          "OutputValidation": false,
+          "Path": "/calculate-dti",
+          "reqType": "application/json"
+        },
+        "trigger": "trigger://MortgageMockAPIServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/project-flogo/contrib/activity/actreturn"
+  ],
+  "type": "flogo:flow"
+}

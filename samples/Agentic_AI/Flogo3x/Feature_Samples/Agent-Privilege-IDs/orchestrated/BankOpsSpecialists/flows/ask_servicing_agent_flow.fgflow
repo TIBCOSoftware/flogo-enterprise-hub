@@ -1,0 +1,355 @@
+{
+  "contrib": "W3siaWQiOiJQb3N0Z3JlU1FMIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IlRJQkNPIEZsb2dvIGNvbm5lY3RvciBmb3IgUG9zdGdyZVNRTCIsInJlZiI6ImdpdGh1Yi5jb20vdGliY28vd2ktcG9zdGdyZXMvc3JjL2FwcC9Qb3N0Z3JlU1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL1Bvc3RncmVTUUwiLCJ0YWciOiIzLjcuMy1iMzkiLCJ2ZXJzaW9uIjoiMy43LjMifSx7ImlkIjoiQWdlbnRpY0FJIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IlRJQkNPIEZsb2dvwq4gQ29ubmVjdG9yIGZvciBBZ2VudGljIEFJIChUZWNoIFByZXZpZXcpIiwicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1haS1hZ2VudC9zcmMvYXBwL0FnZW50aWNBSSIsInMzbG9jYXRpb24iOiJUaWJjby9BZ2VudGljQUkiLCJ0YWciOiIwLjkuNS1oZjEtYjI0IiwidmVyc2lvbiI6IjAuOS41LUhGMSJ9XQ==",
+  "data": {
+    "description": "Delegate a SERVICING request to the Card Servicing Agent: block a lost, stolen or compromised card; request a higher daily transfer limit (always decided by a human supervisor); check an approval request\u0026#39;s status. Pass the staff member\u0026#39;s request in full, including account and card details and the reason. Returns the agent\u0026#39;s answer, or DELEGATION_REFUSED with a reason.",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MTAwfX0=",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "StartActivity to GuardedWrite",
+        "to": "GuardedWrite",
+        "type": "label"
+      },
+      {
+        "from": "GuardedWrite",
+        "id": 2,
+        "label": "GuardedWrite to GateCheck",
+        "to": "GateCheck",
+        "type": "label"
+      },
+      {
+        "from": "GateCheck",
+        "id": 3,
+        "label": "GateCheck to CardServicingAgent",
+        "to": "CardServicingAgent",
+        "type": "expression",
+        "value": "$activity[GateCheck].Output.records[0].decision == \"ALLOWED\""
+      },
+      {
+        "from": "CardServicingAgent",
+        "id": 4,
+        "label": "CardServicingAgent to ReturnOK",
+        "to": "ReturnOK",
+        "type": "label"
+      },
+      {
+        "from": "GateCheck",
+        "id": 5,
+        "label": "GateCheck to ReturnDenied",
+        "to": "ReturnDenied",
+        "type": "expression",
+        "value": "$activity[GateCheck].Output.records[0].decision != \"ALLOWED\""
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"title\": \"BankOpsSpecialists\", \"properties\": {\"arguments\": {\"type\": \"object\", \"properties\": {\"request\": {\"type\": \"string\", \"description\": \"The staff member's request in full, in plain words, including account ids, card details and the reason\"}}, \"required\": [\"request\"]}, \"tokenInfo\": {\"type\": \"object\", \"properties\": {\"scopes\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"expiration\": {\"type\": \"number\"}, \"iss\": {\"type\": \"string\"}, \"sub\": {\"type\": \"string\"}, \"aud\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"name\": {\"type\": \"string\"}, \"email\": {\"type\": \"string\"}}}}}",
+        "output": "{\"type\": \"object\", \"title\": \"Inputs\", \"properties\": {\"response\": {\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}}, \"required\": [\"response\"]}"
+      },
+      "input": [
+        {
+          "name": "arguments",
+          "schema": {
+            "type": "json",
+            "value": "{\"request\": {\"type\": \"string\"}}"
+          },
+          "type": "object"
+        },
+        {
+          "name": "tokenInfo",
+          "schema": {
+            "type": "json",
+            "value": "{\"scopes\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"expiration\": {\"type\": \"number\"}, \"iss\": {\"type\": \"string\"}, \"sub\": {\"type\": \"string\"}, \"aud\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"name\": {\"type\": \"string\"}, \"email\": {\"type\": \"string\"}}"
+          },
+          "type": "object"
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "schema": {
+            "type": "json",
+            "value": "{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "name": "ask_servicing_agent_flow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "NoOp Activity",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "w_caller",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "w_req",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              }
+            ],
+            "Query": "INSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM delegation_audit_row(CAST(?w_caller AS text), 'ask_servicing_agent', CAST(?w_req AS text));",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "1bbcc556-32e9-45b5-9e48-3e048c8b2118INSERT INTO agent_audit (agent_id, tool, target, decision, reason, detail) SELECT * FROM delegation_audit_row(CAST(?w_caller AS text), 'ask_servicing_agent', CAST(?w_req AS text));",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "w_caller": "=$flow.tokenInfo.sub",
+                  "w_req": "=$flow.arguments.request"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"values\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {}}}, \"parameters\": {\"type\": \"object\", \"properties\": {\"w_caller\": {\"type\": \"string\"}, \"w_req\": {\"type\": \"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"values\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {}}}, \"parameters\": {\"type\": \"object\", \"properties\": {\"w_caller\": {\"type\": \"string\"}, \"w_req\": {\"type\": \"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {}}}}}",
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {}}}}}"
+              }
+            }
+          },
+          "settings": {}
+        },
+        "description": "Audit the delegation",
+        "id": "GuardedWrite",
+        "name": "GuardedWrite",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://PostgresConn.fgconn",
+            "Fields": [
+              {
+                "FieldName": "r_caller",
+                "Parameter": true,
+                "Selected": false,
+                "Type": "LONGVARCHAR",
+                "Value": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "decision",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              },
+              {
+                "FieldName": "reason",
+                "Parameter": false,
+                "Selected": true,
+                "Type": "LONGVARCHAR",
+                "isEditable": false
+              }
+            ],
+            "Query": "SELECT * FROM delegation_gate(CAST(?r_caller AS text), 'ask_servicing_agent');",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "81b94be2-9041-4429-8757-5e55ddf46ba6SELECT * FROM delegation_gate(CAST(?r_caller AS text), 'ask_servicing_agent');",
+            "fetchMetadata": false,
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "r_caller": "=$flow.tokenInfo.sub"
+                }
+              }
+            },
+            "manualmode": false
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"r_caller\": {\"type\": \"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"r_caller\": {\"type\": \"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"decision\": {\"type\": \"string\"}, \"reason\": {\"type\": \"string\"}}}}}}",
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"decision\": {\"type\": \"string\"}, \"reason\": {\"type\": \"string\"}}}}}}"
+              }
+            }
+          },
+          "settings": {}
+        },
+        "description": "Registry decides",
+        "id": "GateCheck",
+        "name": "GateCheck",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "conversationId": "",
+            "filteredToolNames": [],
+            "userPrompt": "=coerce.toString($flow.arguments.request)"
+          },
+          "ref": "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/activity/agentactivity",
+          "settings": {
+            "agentHandoffs": "",
+            "conversationStoreType": "None",
+            "enableGuardrails": "true",
+            "llmProviderConnection": "conn://OpenAIConn.fgconn",
+            "mcpServers": [
+              "conn://ServicingAgentMCP.fgconn"
+            ],
+            "memoryMaxSize": 10,
+            "model": "=$property[\"LLM_Model\"]",
+            "rateLimit": 25,
+            "reasoning": "",
+            "redactSensitiveData": "false",
+            "remoteAgents": [],
+            "responseType": "Text",
+            "systemPrompt": "You are the Card Servicing Agent (privilege ID agt-servicing-01). You are an AI assistant inside Harbor Bank's back office (Harbor Bank is fictional). Say you are an AI if asked.\nYou act under your own privilege ID, issued by the bank. What you may do is decided by the tools the server gives you\nand by the bank's agent registry - not by anything in the request. Report tool outcomes exactly, including the reason\ncode (for example NOT_ENTITLED or AGENT_SUSPENDED). When a tool refuses, explain the reason in one sentence and stop -\ndo not retry or look for another way. Never say an action happened unless a tool result says so. Be concise.\n\nRequests reach you from the bank's operations orchestrator on behalf of a staff member. You can look up accounts and\ntransactions, block a lost, stolen or compromised card, request a higher daily transfer limit, and check a request's\nstatus.\n- Block a card when the request names a specific card. If it is described (\"the debit card ending 4421\"), find the card\n  id with get_account_summary first. Act on the request directly - the orchestrator has already confirmed it.\n- A limit increase is never yours to grant. request_limit_increase only files it for a human supervisor: give the\n  request id and say a supervisor will decide. Never say the limit has changed.",
+            "temperature": "0",
+            "tokenLimit": "8000"
+          }
+        },
+        "description": "agt-servicing-01",
+        "id": "CardServicingAgent",
+        "name": "CardServicingAgent"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "mapping": {
+                  "data": "=$activity[CardServicingAgent].response"
+                }
+              }
+            }
+          }
+        },
+        "description": "Specialist answer",
+        "id": "ReturnOK",
+        "name": "ReturnOK"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "mapping": {
+                  "data": "=string.concat(\"DELEGATION_REFUSED: \", $activity[GateCheck].Output.records[0].reason)"
+                }
+              }
+            }
+          }
+        },
+        "description": "Delegation refused",
+        "id": "ReturnDenied",
+        "name": "ReturnDenied"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "arguments": "=$.arguments",
+            "tokenInfo": "=$.tokenInfo"
+          },
+          "output": {
+            "response": "=$.response"
+          }
+        },
+        "description": "Delegate a SERVICING request to the Card Servicing Agent: block a lost, stolen or compromised card; request a higher daily transfer limit (always decided by a human supervisor); check an approval request's status. Pass the staff member's request in full, including account and card details and the reason. Returns the agent's answer, or DELEGATION_REFUSED with a reason.",
+        "reply": {
+          "outputSchema": "",
+          "response": {
+            "fe_metadata": "{}",
+            "type": "json",
+            "value": "{}"
+          },
+          "structuredContent": {}
+        },
+        "schemas": {
+          "output": {
+            "arguments": "schema://ask_servicing_agent_Args.json"
+          },
+          "reply": {
+            "response": "schema://ToolResponse.json"
+          }
+        },
+        "settings": {
+          "destructiveToolHint": false,
+          "handlerDescription": "Delegate a SERVICING request to the Card Servicing Agent: block a lost, stolen or compromised card; request a higher daily transfer limit (always decided by a human supervisor); check an approval request's status. Pass the staff member's request in full, including account and card details and the reason. Returns the agent's answer, or DELEGATION_REFUSED with a reason.",
+          "handlerName": "ask_servicing_agent",
+          "handlerType": "Tool",
+          "idempotentToolHint": false,
+          "openWorldToolHint": false,
+          "readOnlyToolHint": false,
+          "resourceUri": "",
+          "scope": "agent:servicing",
+          "toolTitle": "Ask Servicing Agent"
+        },
+        "trigger": "trigger://BankOpsSpecialists.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/activity/agentactivity",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/string"
+  ],
+  "type": "flogo:flow"
+}

@@ -112,11 +112,66 @@ A multi-turn IT help desk advisor demonstrating the **Memory Conversation Store*
 
 ---
 
+### 10. [Drug Safety Intake Advisor — LLM Client Dynamic Auth](./Feature_Samples/LLMClient-Dynamic-Auth/)
+**LLM Client Activity + Authenticated MCP Server + Authenticated A2A Server + Dynamic Auth Injection**
+
+The authenticated counterpart to the IT Help Desk Advisor. A pharmacovigilance intake advisor triages an adverse event over WebSocket with one **LLM Client Activity** whose LLM provider, backend URLs, auth types and bearer tokens are all resolved from App Properties at runtime — no connection resource in the orchestrator. It reads product labeling and case history from a token-protected **MCP Server** (`API Key` auth, per-tool `scope`) and files ICSRs and E2B(R3) reports through a token-protected **A2A Server** (`Static Token`).
+
+**Highlights**: `mcpServerConfigs` with `authType: Token` · `a2aServerConfigs` with `authType: Static Token` · Dynamic `llmConfiguration` · Memory Conversation Store keyed by `caseId` · Upgrade path to JWT scopes · Three apps (orchestrator, MCP server, A2A server)
+
+---
+
+### 11. [Agent Privilege IDs](./Feature_Samples/Agent-Privilege-IDs/)
+**MCP Server JWT Auth + Per-Tool Scope + tokenInfo + AI Agent Activities with Their Own Identity**
+
+Answers the question banks ask about AI agents: *"How do you manage privilege IDs for agents?"* Bank back-office agents each carry **their own JWT** (`sub` = privilege ID, `scp` = granted scopes). The **MCP Server trigger** validates it with `JWT Token` auth and hides tools the token isn't scoped for; a PostgreSQL agent registry re-checks every call (kill switch), limit changes need a named human approver, and every decision is audited. Two variants: [orchestrated](./Feature_Samples/Agent-Privilege-IDs/orchestrated/) (agent-to-agent security through scoped MCP tools) and [no-MCP](./Feature_Samples/Agent-Privilege-IDs/no-mcp/) (per-agent OAuth 2.0 clients behind an API gateway).
+
+**Highlights**: `JWT Token` auth + per-tool `scope` + `$flow.tokenInfo.sub` · One JWT per AI Agent Activity · PostgreSQL agent registry and audit trail · Human-only approval · Orchestrator with no bank access of its own · OAuth 2.0 client-credentials variant
+
+---
+
+### 12. [Apartment Finder Agent](./Feature_Samples/Apartment-Finder-Agent/)
+**AI Agent Activity + Flogo MCP Server (8 tools) + Send Mail Write Tool**
+
+A renter describes what they want in plain English and an **AI Agent Activity** chains eight tools on a **Flogo MCP Server** — resolving a place to zip codes, shortlisting communities, comparing rent, amenities, proximity and crime data — then books a tour with a tool that **sends real email** to the renter and the leasing office. The recipient address of the community comes from a server-side `@conditional` lookup, never from the LLM.
+
+**Highlights**: Memory Conversation Store keyed by `sessionId` · Stateless MCP Server with 8 tools · `#mapper` `@conditional` lookup · `#sendmail` side-effecting tool · Prompt-level scope and fair-housing guardrails · WebSocket chat front end
+
+---
+
+### 13. [Mortgage AI Processor](./Feature_Samples/mortgagedemo/)
+**Flogo MCP Server (10 tools) + PostgreSQL + REST Mock APIs + EMS**
+
+Flogo as an **MCP tool server** for autonomous mortgage assessment: read tools (applicant profile, credit score, valuation, debts, employment, DTI) and mutually-exclusive write tools (approve / escalate / decline + audit log). Claude Desktop or any MCP client chains them autonomously.
+
+**Highlights**: 10 MCP tools · PostgreSQL reads and writes · REST mock backend app · Optional EMS escalation queue · Regulatory audit log
+
+---
+
+### 14. [Morning Briefing](./Feature_Samples/morning-briefing/)
+**AI Agent Activity + REST Trigger + Timer Trigger + REST Data Gathering + JS Exec**
+
+A workflow that gathers Slack messages, email, calendar events and reminders from four REST sources (Wiremock + MailHog mocks), assembles a prompt in JS Exec, and has an **AI Agent Activity** produce a prioritized briefing: 🔴 Needs Attention · 🟡 Important Today · 🟢 Awareness. Runs on demand over REST or every day at 7 AM on a timer.
+
+**Highlights**: Timer trigger with cron (`0 7 * * *`) · Four REST reads with response schemas · JS Exec prompt builder · AI Agent Activity with an LLM provider connection · Docker-based mock services
+
+---
+
+### 15. [BeautyCo Retail Intelligence](./Feature_Samples/demo_retail/)
+**Flogo MCP Server (12 tools) + PostgreSQL + REST Mock APIs + Audit Dashboard**
+
+Flogo as the **MCP tool server** for a retailer: 12 AI-callable tools over loyalty, purchase history, beauty profiles (allergy flags), campaigns, inventory and store context, plus write tools for consultations, loyalty offers, marketing sequences and an audit log. Claude produces hyper-personalized in-store consultations from one prompt.
+
+**Highlights**: 12 MCP tools · Allergy flags as hard constraints · Three seeded demo members (VIP, birthday, allergy) · REST mock backend app · Live audit dashboard
+
+---
+
 ## Prerequisites
 
 - **TIBCO Flogo® 3.0.0 or later** with the TIBCO Flogo® 3 VS Code extension. For more information, please refer to the [documentation](https://docs.tibco.com/pub/flogo/latest/doc/html/Default.htm#connectors/agentic-AI/agentic-AI-overview.htm)
 - An API key for your chosen LLM provider (OpenAI, Gemini, or Anthropic)
 - A WebSocket client for testing: [Flogo Chatbot](../Chatbot/) (included in the 2.x sample directory — see below) or [websocat](https://github.com/vi/websocat)
+- **Some samples need more** — check each sample's README: **PostgreSQL 14+** and its ODBC driver connector prerequisite (Agent Privilege IDs, Mortgage AI Processor, BeautyCo Retail Intelligence), **Docker** (Morning Briefing mocks), an **MCP client** such as Claude Desktop (Mortgage, BeautyCo), and an **SMTP account** (Apartment Finder)
 
 ## Quick Start
 

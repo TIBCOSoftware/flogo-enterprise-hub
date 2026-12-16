@@ -1,0 +1,366 @@
+{
+  "contrib": "W3siaWQiOiJHZW5lcmFsIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IkdlbmVyYWwiLCJyZWYiOiJnaXRodWIuY29tL3RpYmNvL2Zsb2dvLWdlbmVyYWwvc3JjL2FwcC9HZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJ0YWciOiIzLjYuMTktYjg1OCIsInZlcnNpb24iOiIzLjYuMTkifSx7ImlkIjoiRU1TIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZSwibmFtZSI6IlRJQkNPIEVudGVycHJpc2UgTWVzc2FnZSBTZXJ2aWNlIiwicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1lbXMvc3JjL2FwcC9FTVMiLCJzM2xvY2F0aW9uIjoiVGliY28vRU1TIiwidGFnIjoiMy4wLjYtYjI4IiwidmVyc2lvbiI6IjMuMC42In0seyJpZCI6IlBvc3RncmVTUUwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlLCJuYW1lIjoiUG9zdGdyZVNRTCIsInJlZiI6ImdpdGh1Yi5jb20vdGliY28vd2ktcG9zdGdyZXMvc3JjL2FwcC9Qb3N0Z3JlU1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL1Bvc3RncmVTUUwiLCJ0YWciOiIzLjcuMy1iMzkiLCJ2ZXJzaW9uIjoiMy43LjMifV0=",
+  "data": {
+    "description": "Send escalation message to EMS UNDERWRITING.QUEUE and log to PostgreSQL audit table",
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIkxvZ1N0YXJ0Ijp7IngiOjI1MCwieSI6MTUwfSwiU2VuZFRvRU1TIjp7IngiOjQ1MCwieSI6MjQ5fSwiSW5zZXJ0QXVkaXRMb2ciOnsieCI6NjUwLCJ5IjozNTB9LCJMb2dFc2NhbGF0ZWQiOnsieCI6ODUwLCJ5Ijo0NTB9LCJSZXR1cm4iOnsieCI6MTA1MCwieSI6NTUwfSwiTG9nRU1TRXJyb3IiOnsieCI6NjUwLCJ5Ijo2NTB9LCJFcnJvclJldHVybiI6eyJ4Ijo4NTAsInkiOjc1MH19",
+    "links": [
+      {
+        "from": "StartActivity",
+        "id": 1,
+        "label": "start",
+        "to": "LogStart",
+        "type": "label"
+      },
+      {
+        "from": "LogStart",
+        "id": 2,
+        "label": "send",
+        "to": "SendToEMS",
+        "type": "label"
+      },
+      {
+        "from": "SendToEMS",
+        "id": 3,
+        "label": "log",
+        "to": "InsertAuditLog",
+        "type": "label"
+      },
+      {
+        "from": "InsertAuditLog",
+        "id": 4,
+        "label": "escalated",
+        "to": "LogEscalated",
+        "type": "label"
+      },
+      {
+        "from": "LogEscalated",
+        "id": 5,
+        "label": "done",
+        "to": "Return",
+        "type": "label"
+      },
+      {
+        "from": "SendToEMS",
+        "id": 6,
+        "label": "ems error",
+        "to": "LogEMSError",
+        "type": "error"
+      },
+      {
+        "from": "LogEMSError",
+        "id": 7,
+        "label": "exit",
+        "to": "ErrorReturn",
+        "type": "label"
+      }
+    ],
+    "metadata": {
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"MCPServer\",\"properties\":{\"arguments\":{\"type\":\"object\",\"properties\":{\"applicantId\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"confidenceScore\":{\"type\":\"number\"}}},\"httpHeaders\":{\"type\":\"object\"}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}},\"required\":[\"response\"]}"
+      },
+      "input": [
+        {
+          "name": "arguments",
+          "schema": {
+            "type": "json",
+            "value": "{\"applicantId\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"confidenceScore\":{\"type\":\"number\"}}"
+          },
+          "type": "object"
+        },
+        {
+          "name": "httpHeaders",
+          "type": "object"
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "schema": {
+            "type": "json",
+            "value": "{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "name": "EscalateToUnderwriterFlow",
+    "tasks": [
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        },
+        "description": "Flow entry point",
+        "id": "StartActivity",
+        "name": "StartActivity"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "logLevel": "",
+            "message": "=string.concat(\"EscalateToUnderwriter: applicant=\", coerce.toString($flow.arguments.applicantId), \" confidence=\", coerce.toString($flow.arguments.confidenceScore), \" reason=\", coerce.toString($flow.arguments.reason))"
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          }
+        },
+        "description": "Log escalation request",
+        "id": "LogStart",
+        "name": "LogStart"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "destination": "",
+            "message": "=string.concat('{\"applicantId\":\"', $flow.arguments.applicantId, '\",\"reason\":\"', $flow.arguments.reason, '\",\"confidenceScore\":', coerce.toString($flow.arguments.confidenceScore), ',\"status\":\"ESCALATED\",\"escalatedBy\":\"Claude-AI\"}')"
+          },
+          "ref": "github.com/tibco/flogo-ems/src/app/EMS/activity/sendmessage",
+          "schemas": {
+            "input": {
+              "headers": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationID\":{\"type\":\"string\"},\"replyTo\":{\"type\":\"string\"},\"deliveryMode\":{\"type\":\"string\"},\"expiration\":{\"type\":\"integer\"},\"priority\":{\"type\":\"integer\"}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationID\":{\"type\":\"string\"},\"replyTo\":{\"type\":\"string\"},\"deliveryMode\":{\"type\":\"string\"},\"expiration\":{\"type\":\"integer\"},\"priority\":{\"type\":\"integer\"}}}"
+              },
+              "messageProperties": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},\"type\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"property\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"},\"type\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "settings": {
+            "connection": "conn://MortgageEMSConnection.fgconn",
+            "deliveryDelay": 0,
+            "destinationType": "Queue",
+            "settingDestination": "EMS.UnderwritingQueue"
+          }
+        },
+        "description": "Send escalation message to EMS UNDERWRITING.QUEUE",
+        "id": "SendToEMS",
+        "name": "SendToEMS",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Connection": "conn://MortgageDBConnection.fgconn",
+            "Fields": [
+              {
+                "FieldName": "applicantId",
+                "Parameter": "true",
+                "Selected": "true",
+                "Type": "VARCHAR",
+                "Value": "false",
+                "isEditable": true
+              },
+              {
+                "FieldName": "reason",
+                "Parameter": "true",
+                "Selected": "true",
+                "Type": "VARCHAR",
+                "Value": "false",
+                "isEditable": true
+              }
+            ],
+            "Query": "INSERT INTO audit_log (applicant_id, action, details, created_at) VALUES (?applicantId, 'ESCALATED', ?reason, NOW());",
+            "QueryName": "",
+            "RuntimeQuery": "",
+            "Schema": "public",
+            "State": "14a43556-0b19-4e0f-97ad-d11f8f6d3829",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "applicantId": "=$flow.arguments.applicantId",
+                  "reason": "=$flow.arguments.reason"
+                }
+              }
+            },
+            "manualmode": true
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+          "schemas": {
+            "input": {
+              "input": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"applicantId\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"values\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{}}},\"parameters\":{\"type\":\"object\",\"properties\":{\"applicantId\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"applicantId\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"definitions\":{},\"properties\":{\"records\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"applicantId\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "description": "INSERT escalation record into audit_log table",
+        "id": "InsertAuditLog",
+        "name": "InsertAuditLog",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        }
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "logLevel": "",
+            "message": "=string.concat(\"Escalated to UNDERWRITING.QUEUE and audit log recorded for: \", coerce.toString($flow.arguments.applicantId))"
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          }
+        },
+        "description": "Log successful escalation",
+        "id": "LogEscalated",
+        "name": "LogEscalated"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "mapping": {
+                  "data": "=string.concat('{\"status\":\"ESCALATED\",\"applicantId\":\"', $flow.arguments.applicantId, '\",\"queue\":\"UNDERWRITING.QUEUE\",\"confidenceScore\":', coerce.toString($flow.arguments.confidenceScore), ',\"escalatedBy\":\"Claude-AI\"}')"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return escalation confirmation to MCP caller",
+        "id": "Return",
+        "name": "Return"
+      },
+      {
+        "activity": {
+          "feSchemaMap": {},
+          "input": {
+            "Log Level": "ERROR",
+            "flowInfo": true,
+            "logLevel": "",
+            "message": "=string.concat(\"EMS send to UNDERWRITING.QUEUE failed for applicant \", $flow.arguments.applicantId, \": \", $error[SendToEMS].message)"
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          }
+        },
+        "description": "Log EMS send failure",
+        "id": "LogEMSError",
+        "name": "LogEMSError"
+      },
+      {
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "mapping": {
+                  "data": "",
+                  "error": "=$error[SendToEMS].message"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return EMS error to MCP caller",
+        "id": "ErrorReturn",
+        "name": "ErrorReturn"
+      }
+    ],
+    "triggerHandlers": [
+      {
+        "action": {
+          "input": {
+            "arguments": "=$.arguments"
+          },
+          "output": {
+            "response": "=$.response"
+          }
+        },
+        "description": "Send escalation message to EMS UNDERWRITING.QUEUE and log to PostgreSQL audit table",
+        "reply": {
+          "outputSchema": ""
+        },
+        "schemas": {
+          "output": {
+            "arguments": {
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"applicationId\":{\"type\":\"string\"}}}",
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"applicationId\":{\"type\":\"string\"}}}"
+            }
+          },
+          "reply": {
+            "response": {
+              "fe_metadata": "{\r\n    \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n }\r\n}",
+              "type": "json",
+              "value": "{\r\n    \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n }\r\n}"
+            }
+          }
+        },
+        "settings": {
+          "destructiveToolHint": false,
+          "handlerDescription": "Escalate borderline mortgage application to human underwriter via EMS UNDERWRITING.QUEUE and log to PostgreSQL audit table",
+          "handlerName": "EscalateToUnderwriter",
+          "handlerType": "Tool",
+          "idempotentToolHint": false,
+          "openWorldToolHint": true,
+          "readOnlyToolHint": false,
+          "resourceUri": "",
+          "scope": "",
+          "toolTitle": ""
+        },
+        "trigger": "trigger://MortgageMCPServer.fgtrigger"
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-ems/src/app/EMS/activity/sendmessage",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/insert",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "type": "flogo:flow"
+}
