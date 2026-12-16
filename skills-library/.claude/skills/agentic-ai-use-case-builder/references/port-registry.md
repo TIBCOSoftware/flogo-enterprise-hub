@@ -61,6 +61,12 @@ Don't run it at the same time as those samples:
 | 9895 | `no-mcp/BankAPIGateway.flogo` (REST) | — (skipped by Parcel Delivery, whose agents use 9893, 9894 and 9896) |
 | 9898 | `no-mcp/BankOpsAgentsNoMCP.flogo` agent URL; also `Travel-Itinerary-Planner/TravelItineraryPlannerA2A.flogo` | — |
 
+**Flogo 3.x copies use the same ports as their 2.x originals.** The folder-based projects under
+`samples/Agentic_AI/Flogo3x/Feature_Samples/` (for example `Agent-Privilege-IDs`, `Apartment-Finder-Agent`,
+`mortgagedemo`, `morning-briefing`, `demo_retail`, `LLMClient-Dynamic-Auth`) were migrated without changing any
+port, so every overlap in this file, including the table above, applies to them unchanged. A 3.x sample and
+its 2.x original also bind the same ports, so don't run both at the same time.
+
 Other Feature_Samples ports sit outside `98xx`–`99xx` except `9998` (Healthcare-Compliance-Agent and
 Smart-Supply-Chain-Assistant WebSockets).
 
