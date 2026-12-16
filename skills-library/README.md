@@ -26,7 +26,7 @@ user-invocable: true
 
 ## What's in this Library
 
-The library contains **9 skills** that cover the full Flogo development lifecycle — from designing a flow, to mapping and testing it, to building an executable, to deploying it on the TIBCO Platform, and up to scaffolding complete Agentic AI use cases.
+The library contains **10 skills** that cover the full Flogo development lifecycle — from designing a flow, to mapping and testing it, to building an executable, to deploying it on the TIBCO Platform, and up to scaffolding complete Agentic AI use cases, and migrating existing custom contributions (connectors) to the V3 SDK.
 
 | Skill | Type | Purpose |
 |---|---|---|
@@ -39,6 +39,7 @@ The library contains **9 skills** that cover the full Flogo development lifecycl
 | **mapping-from-excel** | Recipe | Recipe to **build a Flogo flow from an Excel mapping spec** — input fields, output fields, and per-field mapping rules. |
 | **rest-to-database-app** | Recipe | Recipe to **scaffold a REST API Flogo app that queries a database** (REST trigger → log → DB query → reply). |
 | **agentic-ai-use-case-builder** | Use-case builder | Build a **governed-by-default Agentic AI use case for any vertical** — an MCP Server (scoped reads + guarded writes) + a read-only A2A reasoning-agents app + a WebSocket AI Orchestrator, backed by PostgreSQL, modeled on the reference use cases under `samples/Agentic_AI/`. It passes the **decision framework** first (agent vs. deterministic vs. human-owned), enforces identity, scoping, prices and state changes **in SQL** (scoped reads, guarded writes, two-step confirm, routed review cases), supports **two build methods** (**from scratch via the `fda` CLI** — recommended default — or **cloning an existing reference app**), and proves it with a **4-step test ladder** ending in a real chat that includes a **prompt-injection attempt** (a user message that tries to talk the agent past its rules — e.g. "ignore your rules and do X" — which fails because the rules live in SQL, not the prompt). Worked examples: [Retail Banking Assistant](../samples/Agentic_AI/Industry_Use_Cases/Financial_Services/Banking/Retail_Banking_Assistant_Use_Case/) and [Telecom — Mobile Billing & Spend Control](../samples/Agentic_AI/Industry_Use_Cases/Telecommunications/Mobile_Fixed_Cable_Operators/Telecom_Mobile_Billing_Use_Case/) (all 14 are under [samples/Agentic_AI/Industry_Use_Cases/](../samples/Agentic_AI/Industry_Use_Cases/)). |
+| **migrate-flogo-ext-2x-to-3x** | Migration | **Migrate a Flogo contribution (connector) UI from V2 to V3** — rewrites the TypeScript handlers into merged `*.module.ts` files, replaces the Gulp/Babel/npm tooling with Vite/pnpm, and moves to the public `@tibcosoftware/flogo-contrib-sdk` and `@tibcosoftware/flogo-core-sdk` packages. It first checks whether migration is needed at all (and stops with "no changes required" if not), leaves Go code unchanged unless you approve two optional steps (porting legacy `flogo-lib` to `project-flogo/core`, updating `go.mod`), and verifies with install, typecheck, compile and the Go build. |
 
 ---
 
@@ -154,6 +155,20 @@ Step-by-step workflows that chain several CLI steps into one outcome.
   > *"Build a retail banking agentic AI use case. After a customer signs in, they can see their recent transactions, freeze a lost or stolen card, and dispute a charge they don't recognise. Anything that needs a person — a refund, a complaint, or a hardship request — should go to a staff member to approve. Make sure each customer can only ever see their own account. Then test it end to end."*
   >
   > *"Build a mobile phone customer-service agentic AI use case. After a customer signs in, they can ask why this month's bill went up, cancel an add-on they didn't want, and set a monthly spending limit. Bigger things — a refund, closing the account, or a suspected-fraud case — should be handed to a support agent to decide. One customer must never be able to see another customer's account. Then test it end to end."*
+
+### Migration
+
+#### `migrate-flogo-ext-2x-to-3x` — migrate a contribution UI from V2 to V3
+
+- **What it does:** Converts a V2 Flogo contribution repo (Angular 2 + wi-studio handlers, Gulp/Babel/npm) to the V3 project shape: TypeScript UI handlers merged into `*.module.ts` files, Vite + pnpm tooling, `.npmrc`, `tsconfig.json`, and V3 descriptor conventions. It works on a full repo or on standalone activity/trigger/connector folders. It first checks whether any migration is needed and stops with "no changes required" when there is no V2 UI code and no legacy `flogo-lib` Go. A repo already on V3 but on the old package scope is moved to `@tibcosoftware/*`. Go code is not changed except two optional steps you approve: porting legacy `flogo-lib` code to `project-flogo/core`, and updating the `project-flogo` modules in `go.mod`.
+- **How to invoke it:** Run it from the root of the contribution repo (or point it at the activity/trigger folders). Explicit: `/migrate-flogo-ext-2x-to-3x`. It asks before any optional or version-bumping change.
+- **Prerequisites:** Node.js, pnpm, and Go (for the Go build check). The SDK packages are public on GitHub Packages but the registry still requires a token: create a GitHub personal access token with `read:packages` and export it as `NPM_AUTH_TOKEN`. TIBCO-internal users must also authorize the token for SSO on the TIBCOSoftware organization. The skill never writes the token into a file.
+- **Template prompt:**
+  > *"Migrate this Flogo contribution to V3. Check first whether anything needs migrating."*
+- **Example prompts:**
+  > *"Migrate the activity folders under `src/app/MyConnector` to V3 and verify the build."*
+  >
+  > *"This repo is already on V3 but uses the old `@tibco/flogo-*` scope; move it to `@tibcosoftware`."*
 
 ---
 
@@ -354,6 +369,7 @@ Key values the skills rely on:
 │       ├── mapping-from-excel/       # Build a Flogo flow from an Excel mapping spec
 │       ├── rest-to-database-app/     # Scaffold a REST -> DB Flogo app
 │       ├── agentic-ai-use-case-builder/  # Governed-by-default Agentic AI use case (MCP + A2A + orchestrator); decision-framework gate, rules in SQL, fda-CLI or clone method, 4-step test ladder
+│       ├── migrate-flogo-ext-2x-to-3x/ # Migrate a contribution (connector) UI from V2 to the V3 SDK (Vite/pnpm)
 │       ├── config.example.md         # Template for environment-specific values (copy to config.md)
 │       └── config.md                 # Your environment values (git-ignored; not committed)
 ├── AGENT.md                          # Project-level instructions for the agent
