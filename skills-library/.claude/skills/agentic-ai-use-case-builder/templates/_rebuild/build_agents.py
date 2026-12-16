@@ -152,6 +152,9 @@ for a in AGENTS:
     app.bake_pg(FLOW, "ReadReference", "act_postgresql_query", sql,
                 [(p, f"=$flow.toolParams.{arg}") for p, arg in params], result_columns(sql))
     f("mm", f"{FLOW}.Return.input.mappings.response.mapping.data", "=coerce.toString($activity[ReadReference].Output)")
+    # ERROR HANDLER (required): a failed reference read returns an empty guide, so the agent carries on (its prompt
+    # says "if it returns nothing, do not guess a definition") instead of the whole A2A call failing.
+    app.error_return(FLOW, "response.mapping.data", '="{\\"records\\":[],\\"note\\":\\"reference guide unavailable\\"}"')
 
     f("cth", FLOW, NAME, T["desc"])
     f("sa", "handler", f"{NAME}.{FLOW}.settings.agentToolName", TOOL)
@@ -210,4 +213,5 @@ if conns != ["OpenAIConn", "PostgresConn"]:
 if problems:
     sys.exit("SELF-CHECK FAILED: " + "; ".join(problems))
 print("  self-check ok")
+app.finalize()   # 2.x: fda gm as the last step (no-op on 3.x)
 print("\nA2A build complete:", app.file)

@@ -55,7 +55,7 @@ app.postgres_connection()
 f("cap", "MCP_SERVER_PORT", "string", PORT)
 # email properties (used only by the email tool; password is scrubbed to a placeholder before publishing)
 f("cap", "Email_Username", "string", EMAIL_USER)
-f("cap", "Email_App_Password", "string", EMAIL_PASS)
+app.cap_password("Email_App_Password", EMAIL_PASS)       # password type -> stored as SECRET:..., binds cleanly to #sendmail Password
 f("cap", "To_Email", "string", EMAIL_TO)
 
 print("== trigger ==")
@@ -120,5 +120,11 @@ for t in TOOLS:
     f("sa", "flow", f"{flow}.metadata.fe_metadata.output", json.dumps(fe_out), "--force")
 
     f("mm", f"{flow}.Return.input.mappings.response.mapping.data", "=coerce.toString($activity[ReadOutcome].Output)")
+    # ERROR HANDLER (required): a DB / SMTP failure returns a clean response.error instead of a failed tool call.
+    # Fixed text + the failed activity's name only - never $error.message (SQL / connection details reach the LLM).
+    app.error_return(flow, "response.mapping.error",
+                     '=string.concat("SERVICE_UNAVAILABLE: the request could not be completed or confirmed (", '
+                     '$error.activity, "). Do not assume it succeeded; ask the user to try again shortly.")')
 
+app.finalize()   # 2.x: fda gm as the last step (no-op on 3.x)
 print("\nMCP server build complete:", app.file)

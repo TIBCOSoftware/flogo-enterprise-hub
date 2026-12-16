@@ -31,7 +31,7 @@ plain, ungoverned demo:
 | Exceptions | the model decides | **human-owned** `open_review_case`, routed by a table, then **decided by a staff reviewer** in the same chat (team scope + approval limit in SQL) |
 | A2A agents | action agents | reasoning agents with **minimised, read-only** input |
 | Identity | none / trust the chat | `verify_*` → session token; per-connection `conversationId` |
-| Done means | design-time validation | **4-step test ladder**, including prompt injection |
+| Done means | design-time validation | **4-step test ladder** (incl. step 2b flow unit tests), including prompt injection |
 
 **Worked example:** `samples/Agentic_AI/Industry_Use_Cases/Media_Travel/Media_Publishing/Scholarly_Publishing_Author_Services_Use_Case/`. Read its
 `database.sql`, `_rebuild/tool_spec.py` and `README.md` before building a new one. For the reviewer loop, read
@@ -116,11 +116,20 @@ empty OpenAI base URL. On top of that:
 6. **Tests assert on DB state.** Text checks stay loose, because the wording varies (temperature 0 =
    provider default).
 7. **Secrets.** Builds read secrets at run time (env or config.md). Never print config.md unredacted.
-   Keep the live values in the `.flogo` files after the build so the user can run the apps locally; scrub
-   them **only when the user asks to commit** (Phase 6). Executables and their copies live outside the
+   **Every secret is a `password`-typed app property** (`App.cap_password()` → stored as `SECRET:…`, like the
+   designer does): the PostgreSQL password, the LLM API key, email passwords and MCP auth tokens. Never
+   `cap … string` a secret - that stores it in clear text. Keep the live values in the apps after the build
+   so the user can run them locally; scrub them **only when the user asks to commit** (Phase 6) - a `SECRET:`
+   value is encrypted, not removed, so it is scrubbed too. Executables and their copies live outside the
    repo.
 8. **Report honestly.** Report pass counts, retries and the known limitations every time. Never
    report a green run you didn't see.
+9. **Every flow has an error handler** (`fda ca <flow> <name> <type> <desc> --errorHandler`, `App.error_return()`).
+   An MCP tool flow returns `response.error` with a fixed `SERVICE_UNAVAILABLE: …` text instead of a failed tool
+   call; an A2A agent's tool flow returns an empty guide so the agent carries on; the orchestrator's handler
+   writes an apology on the same WebSocket so the chat never goes silent. Handler text is fixed and safe: it may
+   name `$error.activity`, but never puts `$error.message` (SQL, connection or provider details) where the LLM or
+   the user sees it, and never claims nothing changed (a write may have completed before the failure).
 
 ## Reference files
 
@@ -159,7 +168,7 @@ Both methods build the same governed 3-app pattern, and **the user chooses which
 
 Present the choice, recommend FDA-CLI (default), and note the clone exception. **Flogo 3.x is FDA-CLI only** —
 the reference samples are all 2.x `.flogo` files, so for a 3.x build don't offer clone-and-adapt; say why. **Either way the governance
-layer is non-negotiable** — the governance SQL, the static validator, and the full 4-step test ladder apply
+layer is non-negotiable** — the governance SQL, the static validator, and the full 4-step test ladder (incl. step 2b flow unit tests) apply
 to a cloned build exactly as to an FDA build. Then follow **Phase 4A** (FDA) or **Phase 4B** (clone)
 accordingly. (Do not silently pick a method — a build cloned without asking once shipped a hand-built
 trigger with designer-only errors.)
@@ -273,9 +282,13 @@ write `prompts.md`.
 
 #### Phase 4A — build (FDA mode)
 4. `_rebuild/build_mcp.py`, `build_agents.py`, `build_orchestrator.py` drive `fda` through
-   `fda_common.App`, following the sample's drivers. Each driver refuses to overwrite an existing app. The
+   `fda_common.App`. **Start from this skill's `templates/_rebuild/` (copy `fda_common.py` and the three drivers
+   from there)**, using a sample's drivers only as a reference for domain details: samples built before the
+   error-handler / password-typed-secret rules have neither, and copying their drivers silently drops both. Each
+   driver refuses to overwrite an existing app. The
    governed recipes (scoped read, guarded write + readback, two-step, WebSocket headers, MCP hint booleans,
-   per-connection memory, agent reference tools) are in [references/governed-patterns.md](references/governed-patterns.md) on top of
+   per-connection memory, agent reference tools, **error handlers on every flow, password-typed secrets**) are in
+   [references/governed-patterns.md](references/governed-patterns.md) on top of
    the base [references/fda-build-recipes.md](references/fda-build-recipes.md).
 
 #### Phase 4B — build (clone-and-adapt)
@@ -294,6 +307,13 @@ write `prompts.md`.
      set `temperature` to the number `0` on every agent and the orchestrator.
    - **Keep the governance intact:** the cloned reference is already governed, so preserve its scoped-read /
      guarded-write / two-step / review-routing SQL shape and change only the domain specifics.
+   - **Bring the clone up to the current rules - reference samples may predate them.** After cloning, check and
+     add what is missing: (1) an **error handler on every flow** (hard rule #9; `fda ca <flow> <name> <type>
+     <desc> --errorHandler` + its mapping, as in governed-patterns.md - fda edits are fine on a clone the designer
+     has not opened); (2) **password-typed secrets**: if the DB password or LLM API key is a plain `string`
+     property, `fda rap` it and re-create it with `cap … password --valueFromStdin` (a `SECRET:` value carried from
+     the reference is the reference author's secret, not yours - replace it). The step-2b error-case unit tests
+     fail on any flow still missing its handler.
    - **RAG (hybrid clone).** No governed sample has RAG yet, so: clone the governed trio from
      `samples/Agentic_AI/Industry_Use_Cases/`, then **transplant** the `extensions/openAI` vector activity
      (`vectorSearch`, and `vectorStoreCreate`/`fileUpload`/`fileList` only if needed) from the legacy app —
@@ -318,12 +338,40 @@ build the exes in a scratch folder outside the repo → step 3 `mcp_smoke.py` �
 (Agents app started with `FLOGO_LOG_LEVEL=DEBUG`) → reset the DB → step 4 `chat_e2e.py` with `A2A_LOG` set. The user asking for an end-to-end test counts as the explicit
 request to build binaries. Otherwise, stop at step 2 and say so.
 
+**Step 2b (flow unit tests) is part of the full ladder and must be thorough, not one token case per flow.** For
+**every** flow, with the PostgreSQL / LLM / email activities mocked, create at least (the **orchestrator** is the one
+exception - see the note below the list):
+- a **success** case - assert the specific outcome field and value the flow returns (e.g. `PROPOSED` and the
+  `action_id`), not only that the response is non-empty;
+- a **blocked / negative** case for every flow with a rule outcome (guarded writes, proposals, decisions, scoped
+  reads): mock the 0-row write and the BLOCKED / NOT_FOUND / SESSION_INVALID readback, assert the reason code;
+- an **error** case (`MOCK_ON_ERR` on the DB / LLM / email activity) asserting the **error handler's** reply, which
+  differs per app (assert what that app's handler actually returns - see rule 9):
+  - **MCP tool flows:** `response.error` contains `SERVICE_UNAVAILABLE`, and `string.contains(..., "<raw error text>") == false`
+    (negation with `!` is not supported);
+  - **A2A reference-tool flows:** the handler returns an empty guide in `response.data` (no `response.error`), so
+    assert `response.data` contains `reference guide unavailable` and does not contain the raw error text;
+  - **Orchestrator:** no unit-level error case either (see the exception below).
+- **Orchestrator exception:** no unit-level cases at all. It has no flow outputs, and both its socket writes (the main
+  `WebsocketWriteData` and `WriteErrorReply`) are activities with no output, so neither can carry an assertion - and a
+  case without any assertion fails to run. Its success path is covered by the chat end-to-end test (Step 4); its
+  error handler (`WriteErrorReply`, the fixed apology) is NOT exercised by the shared `chat_e2e.py` - check it by hand
+  once (stop the MCP server or break the LLM key, send a message, expect the fixed apology with no raw error text on
+  the same socket) or add a forced-failure case to your use case's chat test. Do not invent a unit assertion for it. (Unit-testing it would first need an exposed output - a flow output or a
+  mapper carrying the reply / error text - and both socket writes skipped; the builder does not do that.)
+A mocked activity cannot also carry an assertion, and a case without any assertion fails to run - pick what each
+case asserts on accordingly. Report the case count per app and per type (success / blocked / error).
+**Flogo 3.x:** get the test file with `flogobuild export deployment-app-file -a <App folder> -t -o <dir>` (writes
+`<App>.flogo3` + `<App>.flogotest3`), then `flogobuild test-app -a <App folder> -f <dir>/<App>.flogotest3 -t
+<Suite> …`. (An orchestrator suite, if one is ever added, resolves the A2A agent cards at start-up, so start the Agents app first.)
+
 **Only when the user asked for the full ladder:** right before building the exes / running the chat e2e,
 run `python templates/preflight.py --need build,chat` (`flogobuild` + build context + the Go runtime,
 Node.js + `websocket-client`). If it fails, stop after step 2 and tell the user what to install.
-**Flogo 3.x:** building a 3.x project folder into an exe has not been verified with `flogobuild` yet. Try it
-(`flogobuild build-exe -f <App>/` with a context built from the 3.x extension `.vsix`); if it can't build the
-folder, stop after step 2 and report that steps 3–4 were skipped for that reason — never report them green.
+**Flogo 3.x:** `flogobuild` builds a 3.x project folder (`flogobuild build-exe -a <App folder> -c <context>`,
+with a context built from the 3.x extension `.vsix`); verified end to end on a full governed build. If the installed
+`flogobuild` can't build the folder, stop after step 2 and report that steps 2b–4 were skipped for that reason —
+never report them green. In the 3.x DEBUG log an A2A handler is named `<flow>.fgflow` (a2a_smoke must accept both).
 
 **Run the cheap steps first and fix everything there, then run the expensive e2e once.** Steps 1–2 use
 no LLM and no binaries — make them fully green (and confirm the runtime model from Phase 0) before you
@@ -337,7 +385,9 @@ runtime model, a wrong assertion, or a non-ASCII console crash each force a full
    user asks to commit**: surgical text replacement (never round-trip through `json.dump`, which reorders
    keys and rewrites unicode). API key → `sk-REPLACE-WITH-YOUR-OPENAI-KEY`, DB password →
    `SET_YOUR_DB_PASSWORD`, plus email passwords and personal email addresses. For a 3.x app, the values
-   live in `<App>/app.fgprops` (`profiles.*`), not in `app.fgmd` — scrub every profile there.
+   live in `<App>/app.fgprops` (`profiles.*`), not in `app.fgmd` — scrub every profile there. The secrets are
+   `password`-typed (`SECRET:…`): an encrypted value is still the real secret, so replace the whole `SECRET:…`
+   value with the placeholder too (or re-`cap … password` the placeholder after `rap`).
 3. Delete the scratch exes and `.flogo` copies.
 4. Check the path rules in [industry-taxonomy.md](references/industry-taxonomy.md) (longest path, forbidden
    characters). At commit time only: run `validate_governed_apps.py` **without** `--local` (G9 becomes an

@@ -89,6 +89,7 @@ structure, and read it directly.
   payloads. Do NOT manually run `wth` after `cas` or `cms` — both are self-contained skeleton builders
   that call `wth` internally.
 - **After `wth`, read back `fda da flow <flow>.metadata` and confirm every reply field you plan to map exists.**
+- **2.x: run `fda gm -f <app>` as the last step of every build or edit** (re-run after any later change) — the app's endpoints aren't updated otherwise and it deploys with none.
 
 ### Discover before you mutate
 
@@ -168,7 +169,7 @@ fda cm -f <app>
 | `describe-project` | `dp` | Describe a Flogo Project | `fda dp [--json]` |
 | `create-flow` | `cf` | Create a new Flogo Flow | `fda cf <flow-name> <flow-description>` |
 | `remove-flow` | `rf` | Remove a Flogo Flow | `fda rf <flow-name>` |
-| `create-activity` | `ca`, `aa`, `add-activity` | Add a Flogo Activity | `fda ca <flow> <name> <type> <description> [--doNotLink] [--connection (-C) <name>]` |
+| `create-activity` | `ca`, `aa`, `add-activity` | Add a Flogo Activity | `fda ca <flow> <name> <type> <description> [--doNotLink] [--connection (-C) <name>] [--errorHandler (-E)]` |
 | `change-activity-type` | `cat` | Change activity type | `fda cat <flow> <activity> <new-type>` |
 | `create-link` | `cl` | Link two activities in a flow | `fda cl <flow> <from-activity> <to-activity>` |
 | `remove-link` | `rl` | Remove a link between activities | `fda rl <flow> <from-activity> <to-activity>` |
@@ -193,7 +194,7 @@ fda cm -f <app>
 | `remove-schema` | `rs` | Remove a schema | `fda rs <schema-name>` |
 | `create-spec` | `csp` | Create an API specification | `fda csp <spec-name> <spec-json> [--specFile <path>]` |
 | `remove-spec` | `rsp` | Remove a spec | `fda rsp <spec-name>` |
-| `create-app-property` | `cap` | Create an application property | `fda cap <[group.]name> <type(string\|number\|boolean)> <value>` |
+| `create-app-property` | `cap` | Create an application property | `fda cap <[group.]name> <type(string\|number\|boolean\|password)> <value>` **or** `… \| fda cap <[group.]name> <type> --valueFromStdin` (value piped in, positional `<value>` **omitted** — a positional value is visible in the process argument list, so use stdin for passwords; also avoid typing the secret inline, which would put it in shell history — read it from a variable or `read -rs`) |
 | `remove-app-property` | `rap` | Remove an application property | `fda rap <[group.]name>` |
 
 ### connectivity
@@ -204,6 +205,7 @@ fda cm -f <app>
 | `create-trigger-handler` | `cth` | Create a trigger handler | `fda cth <flow> <trigger-id> <description> [--restResourcePath <path>] [--restHandlerMethod <GET\|POST\|...>] [--mcpHandlerType <Tool\|Resource\|Prompt>] [--mcpHandlerName <name>] [--mcpHandlerDescription <desc>]` |
 | `remove-trigger` | `rt` | Remove a trigger | `fda rt <trigger-id>` |
 | `remove-trigger-handler` | `rth` | Remove a trigger handler | `fda rth <trigger-id> <handler-name>` |
+| `generate-metadata` | `gm` | Refresh app metadata (version, trigger endpoints) — **2.x only** | `fda gm [--dry-run]` |
 | `create-connection` | `cc` | Create a new connector | `fda cc <connection-name> <connection-type>` |
 | `remove-connection` | `rc` | Remove a connection | `fda rc <connection-name>` |
 | `list-trigger-types` | `ltt` | List possible trigger types | `fda ltt [filter] [--json]` |
@@ -217,12 +219,24 @@ fda cm -f <app>
 | Task | Alias | Description | Usage |
 |---|---|---|---|
 | `check` | `ch`, `va`, `validate` | Check validity of a Flogo object | `fda ch <type> <name> <validation(exists\|not-exists\|has-correct-value)> [<value>]` |
-| `create-test-file` | `ctf` | Create a new test file | `fda ctf [--test-file (-s) <name>]` |
-| `describe-test-file` | `dt` | Describe a test file | `fda dt [--test-file (-s) <name>] [--json]` |
+| `create-test-file` | `ctf` | Create a new test file (optional — other test tasks create it) | `fda ctf [<flow-name> (3.x)] [--test-file (-s) <name>]` |
+| `describe-test-file` | `dt` | Describe tests and what a flow/activity can be tested with | `fda dt [--flow (-W) <flow>] [--case (-C) <case>] [--suite (-S) <suite>] [--activity (-A) <activity>] [--test-file (-s) <name>] [--json]` |
 | `create-test-suite` | `cts` | Create a test suite | `fda cts <suite-name> [--test-file (-s) <name>]` |
-| `create-test-case` | `ctc` | Create a test case | `fda ctc <case-name> <flow> <description> <flow-inputs-json> [--test-file (-s) <name>]` |
-| `create-assertion` | `cass`, `ass`, `add-assertion` | Add an assertion to a test case | `fda cass <case-name> <location> <type> <name> <value> [--test-file (-s) <name>]` |
+| `create-test-case` | `ctc` | Create a test case | `fda ctc <case-name> <flow> [<description>] [<flow-inputs-json>] [--flow-input-file (-I) <path>] [--force (-F)] [--test-file (-s) <name>]` |
+| `create-assertion` | `cass`, `ass`, `add-assertion` | Add an assertion to a test case | `fda cass <case> <flowOutputs\|activity> <ASSERT_ON_OP\|ASSERT_ON_ERR> <name> <expression> [--replace (-R)] [--force (-F)] [--test-file (-s) <name>]` |
 | `add-test-case-to-suite` | `ats` | Add test case to a suite | `fda ats <case-name> <suite-name> [--test-file (-s) <name>]` |
+| `create-mock` | `cmock`, `mock-activity` | Mock an activity's outputs/error, or set flow inputs | `fda cmock <case> <flowInputs\|activity> [MOCK_ON_OP\|MOCK_ON_ERR] [<mock-json>] [--jsonFile (-J) <path>] [--path (-P) <a.b>] [--replace (-R)] [--force (-F)] [--test-file (-s) <name>]` |
+| `remove-mock` | `rmock` | Remove an activity's mock or flow inputs | `fda rmock <case> <flowInputs\|activity> [--path (-P) <a.b>] [--test-file (-s) <name>]` |
+| `skip-activity` | `skip` | Skip an activity (no outputs only) in a test case | `fda skip <case> <activity> [--unset] [--replace (-R)] [--test-file (-s) <name>]` |
+| `reset-test-mode` | `rtm` | Reset an activity or flowOutputs to Execute (Default) | `fda rtm <case> <flowOutputs\|activity> [--test-file (-s) <name>]` |
+| `remove-assertion` | `rass`, `delete-assertion` | Remove an assertion from a test case | `fda rass <case> <flowOutputs\|activity> <assertion-name> [--test-file (-s) <name>]` |
+| `update-test-case` | `utc` | Rename a test case or change its description | `fda utc <case> [--name (-N) <new-name>] [--description (-D) <desc>] [--test-file (-s) <name>]` |
+| `copy-test-case` | `cptc` | Copy a test case to a new one | `fda cptc <case> <new-case-name> [--description (-D) <desc>] [--test-file (-s) <name>]` |
+| `remove-test-case` | `rtc` | Delete a test case (and from all suites) | `fda rtc <case> [--test-file (-s) <name>]` |
+| `remove-test-case-from-suite` | `rtcs` | Take a test case out of a suite | `fda rtcs <case> <suite-name> [--test-file (-s) <name>]` |
+| `remove-test-suite` | `rts` | Delete a test suite (cases kept) | `fda rts <suite-name> [--test-file (-s) <name>]` |
+
+`<case>` is `<Flow>:<Case>` or a case name unique across flows. 3.x ignores `--test-file` (tests live in `flows/<Flow>.fgtest`, suites in `tests/<Suite>.fgtestsuite`).
 
 ### mapping
 
@@ -356,6 +370,7 @@ fda mm <field> [<value>] [--jsonValue (-jv) <json>] [--jsonValueFile (-jvf) <pat
 - `$flowctx["name"]` — flow context var
 - `$activity[Name].output.field` — upstream activity output (must be upstream via links)
 - `$loop[iter].field` — inside a `@foreach` scope
+- `$error.<field>` — only in error-handler activities (`message`, `activity`, `activityType`, `category`, `code`, `data`)
 - `$.field` — inside `handler.action.input/output` (runtime accepts **only** `$.` there)
 - Functions like `string.concat(...)` — `make-mapping` adds the function import automatically
 

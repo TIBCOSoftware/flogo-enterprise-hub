@@ -13,8 +13,10 @@ user-invocable: true
 > Read that file first for `FLOGO_APPS_DIR`, `FLOGOBUILD_PATH`, `FLOGOBUILD_CONTEXT_NAME`, etc.
 
 This skill creates unit tests for Flogo applications, runs them, and verifies all assertions pass.
-It uses `flogodesign-cli` to create test files, test cases, assertions, and test suites,
-then uses `flogobuild test-app` to execute the tests.
+It uses `fda` (`flogodesign-cli`) to create test cases, mocks, assertions and test suites,
+then uses `flogobuild test-app` to execute the tests. It works for **Flogo 2.x and 3.x** — the same `fda` test
+tasks serve both (2.x keeps tests in `<App>.flogotest`; 3.x keeps them in `flows/<Flow>.fgtest` and
+`tests/<Suite>.fgtestsuite`, and ignores `--test-file`). `fda …` below is shorthand for `"$FDA" …` (see the `fda` skill).
 
 ---
 
@@ -29,149 +31,112 @@ The user must provide:
 
 ## 2. Build Sequence
 
+All `fda` commands take `-f <app>` (2.x: `<AppName>.flogo`; 3.x: the project folder). `<case>` is
+`<Flow>:<Case>` or a case name that is unique across flows.
+
 ### Step 1 — Analyze the app to identify flows and their inputs/outputs
 
 ```bash
-flogodesign-cli.exe -f <AppName>.flogo describe-project
+fda dp -f <app>                       # flows
+fda dt --flow <FlowName> -f <app>     # what this flow can be tested with (inputs, activities that can be mocked/skipped)
+fda dt --activity <Activity> -f <app> # what one activity can be mocked with
 ```
 
-For each flow, determine:
-- Flow name (e.g. `books_isbn_GET`, `books_POST`)
-- Flow input types from `metadata.input` (pathParams, body, headers, etc.)
-- Flow output types from `metadata.output` (code, data)
-- What the Reply_to_API activity returns (the expected response data)
+For each flow, determine its input types (`metadata.input`: pathParams, body, headers, …), its output
+types (`metadata.output`: code, data) and what the Return/Reply activity returns.
 
-### Step 2 — Create the test file
+### Step 2 — Create the test file (optional)
 
-```bash
-cd <FLOGO_APPS_DIR>
-flogodesign-cli.exe -f <AppName>.flogo create-test-file
-```
-
-This creates `<AppName>.flogotest` in the same directory as the flogo file.
+`ctc`, `cts` and the other test tasks create the test file on demand, so this step is only needed to create it
+up front: `fda ctf [<FlowName> (3.x)] -f <app>` (2.x: `<AppName>.flogotest` beside the `.flogo`).
 
 ### Step 3 — Create test cases for each flow
 
-For each flow, create a test case with appropriate flow inputs.
-
 ```bash
-flogodesign-cli.exe -f <AppName>.flogo create-test-case <TestCaseName> <FlowName> "<Description>" '<flowInputsJSON>'
+fda ctc <Case> <Flow> "<Description>" '<flowInputsJSON>' -f <app>
+fda ctc <Case> <Flow> "<Description>" --flow-input-file <path.json> -f <app>   # inputs from a file
 ```
 
-**Parameters:**
-- `<TestCaseName>` — A descriptive name (e.g. `TestGetBook`, `TestPostBook`)
-- `<FlowName>` — The flow name from describe-project (e.g. `books_isbn_GET`)
-- `<Description>` — Description of what the test validates
-- `<flowInputsJSON>` — JSON object with the flow's input values
+`flowInputsJSON` is written to the test case **exactly as given** — pass the flow's input shape directly
+(e.g. `{"pathParams":{"isbn":"1451648537"}}` for a GET, `{"body":{...}}` for a POST). No post-edit of the
+test file is needed. Re-running `ctc` for an existing case needs `--force`.
 
-**IMPORTANT — Flow input structure:**
-The CLI wraps the JSON input in a `body` key automatically. To get the correct structure
-in the `.flogotest` file, you MUST edit the file after creation to fix the wrapping:
+### Step 4 — Mock, skip and assert
 
-- For **GET** flows with path params: pass `{"pathParams":{"param":"value"}}`,
-  then edit the flogotest to remove the extra `body` wrapper so `flowInputs` contains
-  `{"pathParams":{"param":"value"}}` directly.
-
-- For **POST** flows with request body: pass `{"body":{...data...}}`,
-  then edit the flogotest to remove the double `body` wrapper so `flowInputs` contains
-  `{"body":{...data...}}` directly.
-
-**Examples:**
-
-GET flow (path params):
-```bash
-flogodesign-cli.exe -f <AppName>.flogo create-test-case TestGetBook books_isbn_GET \
-  "Test GET returns book by ISBN" '{"pathParams":{"isbn":"1451648537"}}'
-```
-
-POST flow (request body):
-```bash
-flogodesign-cli.exe -f <AppName>.flogo create-test-case TestPostBook books_POST \
-  "Test POST adds a book" '{"body":{"isbn":"0385537859","name":"Inferno","authorName":"Dan Brown","price":"14.09"}}'
-```
-
-**After creating all test cases**, edit the `.flogotest` file to fix `flowInputs`:
-- GET: Change `"flowInputs": {"body": {"pathParams": {...}}}` to `"flowInputs": {"pathParams": {...}}`
-- POST: Change `"flowInputs": {"body": {"body": {...}}}` to `"flowInputs": {"body": {...}}`
-
-### Step 4 — Add assertions to test cases
-
-For each test case, add assertions that validate the flow output.
+Mock what must not really run (LLM, database, email, outbound REST) and assert on the flow output.
 
 ```bash
-flogodesign-cli.exe -f <AppName>.flogo create-assertion <TestCaseName> flowOutputs ASSERT_ON_OP <AssertionName> '<expression>'
+# Mock an activity's outputs (or an error); mock-json is the activity's output object
+fda cmock <case> <Activity> MOCK_ON_OP '{"Output":{"records":[{"id":1}]}}' -f <app>
+fda cmock <case> <Activity> MOCK_ON_ERR '{"message":"db down"}' -f <app>
+fda cmock <case> <Activity> MOCK_ON_OP --jsonFile <mock.json> -f <app>
+fda cmock <case> flowInputs --path pathParams.id '"42"' -f <app>        # set/override one flow-input value
+
+# Skip an activity that has no outputs (e.g. a log)
+fda skip <case> <Activity> -f <app>
+
+# Assertions: <case> <flowOutputs|Activity> <ASSERT_ON_OP|ASSERT_ON_ERR> <name> <expression>
+fda cass <case> flowOutputs ASSERT_ON_OP AssertOnCode '$.code == 200' -f <app>
+fda cass <case> flowOutputs ASSERT_ON_OP AssertOnISBN '$.data.isbn == "1451648537"' -f <app>
+fda cass <case> flowOutputs ASSERT_ON_OP NotServerError '$.code != 500' -f <app>
+fda cass <case> <Activity> ASSERT_ON_ERR AssertOnErr '<expression>' -f <app>   # error-path case
 ```
 
-**Parameters:**
-- `<TestCaseName>` — The test case **name** (e.g. `TestGetBook`), NOT the full key (e.g. NOT `flowName:TestGetBook`)
-- `flowOutputs` — The assertion location (always `flowOutputs` for output assertions)
-- `ASSERT_ON_OP` — The assertion type (always `ASSERT_ON_OP` for output assertions)
-- `<AssertionName>` — A descriptive name for the assertion (e.g. `AssertOnISBN`)
-- `<expression>` — The assertion expression using `$.` prefix for JSONPath
+- `<case>` is the case name (or `<Flow>:<Case>`), `$.` is JSONPath into the flow output.
+- `==` and `!=` both work; `!=` is stored unescaped (no manual fix needed).
+- `--replace (-R)` overwrites an existing mock/assertion of the same name; `--force (-F)` bypasses a conflict check.
+- Good cases per flow: the happy path, an empty/negative input, and — if the flow has an error handler — a
+  `MOCK_ON_ERR` case asserting the handler's reply.
 
-**Assertion expression syntax:**
-- `$.code == 200` — Assert HTTP status code
-- `$.data.fieldName == "value"` — Assert a specific field value
-- `$.data.message == "Book added successfully"` — Assert response message
-
-**IMPORTANT — CLI escapes `!` in `!=` assertions (bug):**
-Both `==` and `!=` operators are supported by the assertion engine. However, `flogodesign-cli create-assertion`
-has a bug that escapes `!` to `\!` when writing to the `.flogotest` file, causing `!=` assertions to fail
-with "Failed to validate expression". **Workaround:** After using `create-assertion` with a `!=` expression,
-edit the `.flogotest` file to replace `\\!` with `!` in the `valueAssertion` field.
-
-**Common assertions for REST services:**
-
-For GET endpoints:
-```bash
-# Assert response code
-flogodesign-cli.exe -f <AppName>.flogo create-assertion TestGetBook flowOutputs ASSERT_ON_OP AssertOnCode '$.code == 200'
-# Assert returned data field
-flogodesign-cli.exe -f <AppName>.flogo create-assertion TestGetBook flowOutputs ASSERT_ON_OP AssertOnISBN '$.data.isbn == "1451648537"'
-```
-
-For POST endpoints:
-```bash
-# Assert response code
-flogodesign-cli.exe -f <AppName>.flogo create-assertion TestPostBook flowOutputs ASSERT_ON_OP AssertOnCode '$.code == 201'
-# Assert response message
-flogodesign-cli.exe -f <AppName>.flogo create-assertion TestPostBook flowOutputs ASSERT_ON_OP AssertOnMessage '$.data.message == "Book added successfully"'
-# Assert echoed field
-flogodesign-cli.exe -f <AppName>.flogo create-assertion TestPostBook flowOutputs ASSERT_ON_OP AssertOnISBN '$.data.isbn == "0385537859"'
-```
-
-### Step 5 — Create a test suite
+### Step 5 — Create a test suite and add the cases
 
 ```bash
-flogodesign-cli.exe -f <AppName>.flogo create-test-suite <TestSuiteName>
+fda cts <SuiteName> -f <app>
+fda ats <case> <SuiteName> -f <app>          # repeat per case
 ```
 
-Example:
+### Maintaining tests (no need to delete and recreate)
+
+| Task | Command |
+|---|---|
+| Rename / re-describe a case | `fda utc <case> --name <new> --description "<d>" -f <app>` |
+| Copy a case (e.g. reuse inputs for an error-path variant) | `fda cptc <case> <newCase> -f <app>` |
+| Remove an assertion | `fda rass <case> <Target> <assertionName> -f <app>` |
+| Remove a mock / flow inputs | `fda rmock <case> <Target> [--path a.b] -f <app>` |
+| Reset an activity / flowOutputs to Execute (default) | `fda rtm <case> <Target> -f <app>` |
+| Take a case out of a suite | `fda rtcs <case> <SuiteName> -f <app>` |
+| Delete a case (and from all suites) | `fda rtc <case> -f <app>` |
+| Delete a suite (cases kept) | `fda rts <SuiteName> -f <app>` |
+
+`<Target>` is a single word: an activity name, or the literal `flowOutputs` (for `rass` / `rtm`) or `flowInputs` (for `rmock`). Never write the alternatives with a `|` in a real command — the shell would treat it as a pipe.
+
+### Step 6 — Verify the test file
+
 ```bash
-flogodesign-cli.exe -f <AppName>.flogo create-test-suite BookstoreTestSuite
+fda dt -f <app>
 ```
 
-### Step 6 — Add test cases to the test suite
+This prints the test suites, test cases, flow inputs, mocks and assertions for verification.
+
+### Step 7 — Run the test suite
+
+**Flogo 2.x** — `-a` is the `.flogo` file and `-f` is the `<AppName>.flogotest` that `fda` wrote (command below).
+
+**Flogo 3.x** — `test-app` needs one exported test file, so export it from the project folder first, then pass it with `-f`
+(the app, `-a`, is the project folder):
 
 ```bash
-flogodesign-cli.exe -f <AppName>.flogo add-test-case-to-suite <TestCaseName> <TestSuiteName>
+# 1. export <AppName>.flogo3 + <AppName>.flogotest3 from the project folder
+"<FLOGOBUILD_PATH>" export deployment-app-file -a <AppFolder> -t -c <FLOGOBUILD_CONTEXT_NAME> -o <ExportDir>
+# 2. run the suite against the exported test file
+"<FLOGOBUILD_PATH>" test-app -c <FLOGOBUILD_CONTEXT_NAME> -a <AppFolder> -f <ExportDir>/<AppName>.flogotest3 \
+  -t <TestSuiteName> -d <OUTPUT_DIRECTORY> -o <AppName>.testresult
 ```
 
-Example:
-```bash
-flogodesign-cli.exe -f <AppName>.flogo add-test-case-to-suite TestGetBook BookstoreTestSuite
-flogodesign-cli.exe -f <AppName>.flogo add-test-case-to-suite TestPostBook BookstoreTestSuite
-```
+Re-export after every change to the tests. An orchestrator's test engine resolves its A2A agent cards at start-up,
+so start the Agents app before running the orchestrator's suite.
 
-### Step 7 — Verify the test file
-
-```bash
-flogodesign-cli.exe -f <AppName>.flogo describe-test-file
-```
-
-This prints the test suites, test cases, flow inputs, and assertions for verification.
-
-### Step 8 — Run the test suite
+2.x command:
 
 ```bash
 "<FLOGOBUILD_PATH>" test-app \
@@ -185,8 +150,8 @@ This prints the test suites, test cases, flow inputs, and assertions for verific
 
 **Parameters:**
 - `-c` — Flogobuild context name
-- `-a` — The Flogo application file
-- `-f` — The test file (.flogotest)
+- `-a` — The Flogo application (2.x: the `.flogo` file; 3.x: the project folder)
+- `-f` — The test file (2.x: `.flogotest`; 3.x: the exported `.flogotest3`)
 - `-t` — Comma-separated list of test suites to run
 - `-d` — Output directory for test results (**must be an absolute path** on Windows, e.g. `<absolute-path-to>/test-results` — for example resolve `<FLOGO_APPS_DIR>/../test-results` to its absolute path)
 - `-o` — Output filename for the test result (flogobuild appends `.testresult` extension automatically)
@@ -202,7 +167,7 @@ Example:
   -o flogorestservice4.testresult
 ```
 
-### Step 9 — Verify the test results
+### Step 8 — Verify the test results
 
 Read the test result file and verify:
 - `result.failedSuites` is `0`
@@ -217,7 +182,9 @@ Print a summary table showing:
 
 ---
 
-## 3. Test File Structure (`.flogotest`)
+## 3. Test File Structure (`.flogotest`, 2.x)
+
+> 3.x stores the same content per flow in `flows/<Flow>.fgtest` and per suite in `tests/<Suite>.fgtestsuite`; don't hand-edit either — use the `fda` test tasks.
 
 ```json
 {
@@ -335,7 +302,7 @@ Print a summary table showing:
 - `$.data.*` — fields from the reply activity's data mapping
 - String values must be quoted with escaped quotes: `"value"` becomes `\"value\"` in JSON
 - Numeric values are unquoted: `$.code == 200`
-- Both `==` and `!=` are supported — but CLI escapes `!` to `\!` (fix manually after `create-assertion`)
+- Both `==` and `!=` are supported and stored as written (no escaping fix needed)
 
 ---
 
@@ -343,17 +310,17 @@ Print a summary table showing:
 
 | Step | Tool | Action |
 |------|------|--------|
-| 1 | `fda` | Analyze app — identify flows, inputs, outputs |
-| 2 | `fda` | Create test file (`create-test-file`) |
-| 3 | `fda` | Create test cases with flow inputs (`create-test-case`) |
-| 3.5 | Edit | Fix `flowInputs` wrapping in .flogotest file |
-| 4 | `fda` | Add assertions to test cases (`create-assertion`) |
-| 5 | `fda` | Create test suite (`create-test-suite`) |
-| 6 | `fda` | Add test cases to suite (`add-test-case-to-suite`) |
-| 7 | `fda` | Verify test file (`describe-test-file`) |
-| 8 | `flogobuild` | Run tests (`test-app`) |
-| 9 | Read | Verify all assertions pass in result file |
+| 1 | `fda` | Analyze app — flows, inputs, outputs (`dp`, `dt`) |
+| 2 | `fda` | Create test file (`ctf`) — optional, created on demand |
+| 3 | `fda` | Create test cases with flow inputs (`ctc`) |
+| 4 | `fda` | Mock / skip activities (`cmock`, `skip`) and add assertions (`cass`) |
+| 5 | `fda` | Create suite and add cases (`cts`, `ats`) |
+| 6 | `fda` | Verify (`dt`) |
+| 7 | `flogobuild` | Run tests (`test-app`) |
+| 8 | Read | Verify all assertions pass in the result file |
 
-**Always complete all 9 steps.** Create tests, run them, and verify results every time.
+Fix or reshape tests with `utc`, `cptc`, `rass`, `rmock`, `rtm`, `rtcs`, `rtc`, `rts` instead of recreating them.
 
-**CRITICAL: ALWAYS create test cases for EVERY flow in the app.** Do not create tests for only a subset of flows. Each flow must have at least one test case that validates its business logic works correctly. Count the flows from `describe-project` output and ensure your test case count matches.
+**Always complete all steps.** Create tests, run them, and verify results every time. Never hand-edit the test files.
+
+**CRITICAL: ALWAYS create test cases for EVERY flow in the app.** Count the flows from `dp` and make sure each has at least one test case that validates its business logic.

@@ -277,25 +277,21 @@ Rules (generic — applies to any connector field the designer types as `passwor
   one exception is a published sample scrubbed per SECURITY.md: an empty value or a `SET_YOUR_…` /
   `…REPLACE-WITH…` placeholder means "credential not supplied yet". The designer shows `wrongTypeProp`
   until the user enters the value, and the validator reports it as a NOTE, not a failure.
-- Keep the property JSON `type` as **`string`** — do **not** set `type:"password"` (the designer drops
-  it on save).
-- **How to get a working `SECRET:` value without shipping a real secret:** the value the designer stores
-  is AES ciphertext under Flogo's data-secret key (the shared build-time default when
-  `FLOGO_DATA_SECRET_KEY` is unset), so a **designer-produced `SECRET:` blob of a *dummy* value is
-  portable** across apps that use that default key — it decrypts cleanly, keeps `dataType=password`, and
-  leaks nothing. This is the same "carry `SECRET:` values verbatim from a cloned app" rule the SKILL
-  states — reuse an existing dummy blob; **never fabricate a `SECRET:` string from scratch** (fake
-  ciphertext fails to decrypt → *"An error occurred while attempting to decrypt secrets"* and the app
-  won't render). A bare placeholder is allowed for published samples (above) but leaves the designer's
-  `wrongTypeProp` until the user supplies the value; an encrypted dummy opens clean. Verify a scrubbed
-  dummy by loading the app in the designer.
-- **Generate a real `SECRET:` value without the designer.** The Flogo extension ships the encryptor the
-  designer uses: `<ext>/bin/flogo-vscode-cli secret encrypt -p <value>` prints
-  `{"outputs":[{"plainText":…,"cipherText":"SECRET:…"}]}`, and `secret decrypt -c <cipherText>` reverses
-  it. Pass the `cipherText` to `fda cap <Prop> string "<cipherText>"`; `cap` stores it as-is. This is
-  real ciphertext under the default key (not "fabricated"), so it decrypts at runtime and clears
-  `wrongTypeProp` with no manual App Properties step. Encrypt a dummy for published samples and the
-  real value only for a private build. See the `fda` skill, "Things to avoid".
+- **Create the property with `printf '%s' "$PWD_VALUE" | fda cap <Prop> password --valueFromStdin`** (omit the
+  positional `<value>`). Two different protections: stdin keeps the secret out of `fda`'s **argument list** (the positional
+  form `fda cap <Prop> password <value>` works but exposes it there); **shell history** is only safe if the real value is
+  never typed inline - load `PWD_VALUE` from config/env or read it silently (`read -rs PWD_VALUE`) first. Current `fda` encrypts it with the extension's `flogo-vscode-cli` and stores it exactly as the
+  designer does — a `SECRET:…` string (real ciphertext under the default key, not "fabricated"), so
+  `dataType=password` is derived and `wrongTypeProp` never appears, with no manual App Properties step.
+  Encrypt a dummy for published samples and the real value only for a private build. `cap` never overwrites
+  (a duplicate name gets a `_1` suffix) — `rap` first when replacing. `flogo-vscode-cli secret decrypt -c
+  <cipherText>` reverses it for verification.
+- **Older `fda` (no `password` type):** the app-property JSON `type` is `string`; never hand-write `type:"password"`
+  (the designer drops it on save). Fall back to `flogo-vscode-cli secret encrypt -p <value>` and pass the
+  `cipherText` to `fda cap <Prop> string "<cipherText>"`. Never fabricate a `SECRET:` string — fake
+  ciphertext fails to decrypt (*"An error occurred while attempting to decrypt secrets"*). For a cloned
+  app, carry designer-produced `SECRET:` values verbatim. A scrubbed sample may hold a placeholder
+  (above); the designer shows `wrongTypeProp` until the user supplies the value.
 - **Trigger settings count too.** The MCP Server trigger's **Secret** (`settings.authToken`, used by the
   API Key and JWT Token auth types) is a password field: bound to a plain-string property it shows *"Type
   of field "Secret" (password) differs from the bound app property … (string)"*. Same fix.
