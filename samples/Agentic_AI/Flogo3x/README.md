@@ -166,6 +166,15 @@ Flogo as the **MCP tool server** for a retailer: 12 AI-callable tools over loyal
 
 ---
 
+### 16. [Telecom Policy Knowledge Hub (RAG)](./Feature_Samples/Telecom-Policy-RAG-Vector-Store/)
+**ChunkAndEmbedDocuments + ActiveSpaces Vector Upsert / Search / Delete + AI Agent Trigger**
+
+A telecom customer-care policy assistant built on Retrieval-Augmented Generation. Policy documents (PDF, DOCX, Markdown, text) are chunked, embedded with OpenAI and stored in a TIBCO ActiveSpaces vector table. An **AI Agent Trigger** then answers care-agent questions from only the retrieved passages, citing the policy ID for every figure.
+
+**Highlights**: Full document lifecycle (bulk-load, publish, search, retire, delete by key) · `ChunkAndEmbedDocuments` with File Paths and Text/Markdown sources · Vector Upsert / Search / Delete (Filter and Key) · Agent tool flow that embeds the question and searches the store · Validated document IDs before any delete filter · Python smoke test for the whole story
+
+---
+
 ## Prerequisites
 
 - **TIBCO Flogo® 3.0.0 or later** with the TIBCO Flogo® 3 VS Code extension. For more information, please refer to the [documentation](https://docs.tibco.com/pub/flogo/latest/doc/html/Default.htm#connectors/agentic-AI/agentic-AI-overview.htm)

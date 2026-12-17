@@ -12,6 +12,8 @@ This sample includes:
 * Self-signed certificates (`tls-multi.crt`, `tls-multi.key`) used by the application.
 * Step-by-step instructions for configuring **Traefik**, **NGINX**, and **Kong** ingress controllers to forward HTTPS traffic to the application pod.
 
+> **Flogo 3.x apps:** the ingress configuration in this sample is platform-level, so it applies equally to Flogo 3.x apps deployed on a Data Plane. Only the sample app itself (`self-signed-cert-app.flogo`) is a Flogo 2.x file; apply the same ingress steps to your 3.x app.
+
 
 ## The Problem
 
