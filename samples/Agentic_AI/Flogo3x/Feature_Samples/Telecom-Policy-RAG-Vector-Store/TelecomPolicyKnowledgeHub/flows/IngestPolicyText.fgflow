@@ -1,0 +1,302 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "IngestPolicyText",
+    "description": "Publish one policy document as Markdown text: ChunkAndEmbed (Text, Markdown strategy) -> VectorUpsert. Body: {\"documentId\": \"TC-POL-006\", \"text\": \"# ...\"}",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "ChunkAndEmbedText",
+        "type": "label",
+        "label": "StartActivity to ChunkAndEmbedText"
+      },
+      {
+        "id": 2,
+        "from": "ChunkAndEmbedText",
+        "to": "UpsertChunks",
+        "type": "label",
+        "label": "ChunkAndEmbedText to UpsertChunks"
+      },
+      {
+        "id": 3,
+        "from": "UpsertChunks",
+        "to": "LogIngest",
+        "type": "label",
+        "label": "UpsertChunks to LogIngest"
+      },
+      {
+        "id": 4,
+        "from": "LogIngest",
+        "to": "Return",
+        "type": "label",
+        "label": "LogIngest to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "ChunkAndEmbedText",
+        "name": "ChunkAndEmbedText",
+        "description": "Split the Markdown policy on its ## sections and embed each chunk with OpenAI.",
+        "activity": {
+          "ref": "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/activity/chunkandembeddocuments",
+          "settings": {
+            "contentSource": "Text",
+            "fileEncoding": "UTF-8",
+            "maxFileSizeMB": 25,
+            "onFileError": "Skip",
+            "chunkingStrategy": "Markdown",
+            "chunkSize": 1500,
+            "chunkOverlap": 150,
+            "delimiterIsRegex": false,
+            "separators": "",
+            "delimiter": "",
+            "markdownHeadingLevel": 2,
+            "minChunkSize": 100,
+            "embeddingProvider": "OpenAI",
+            "embeddingModel": "text-embedding-3-small",
+            "dimensions": 0,
+            "requestTimeoutSeconds": 120
+          },
+          "input": {
+            "text": "=$flow.body.text",
+            "documentId": "=$flow.body.documentId",
+            "apiKey": "=$property[\"AgenticAI.OpenAI_LLMProvider.API_Key\"]",
+            "baseUrl": "=$property[\"AgenticAI.OpenAI_LLMProvider.Embedding_Base_URL\"]",
+            "filePaths": {
+              "mapping": []
+            }
+          },
+          "schemas": {
+            "input": {
+              "filePaths": {
+                "type": "json",
+                "value": "{\r\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\": \"array\",\r\n  \"items\": {\r\n    \"type\": \"string\"\r\n  }\r\n}\r\n",
+                "fe_metadata": "{\r\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\": \"array\",\r\n  \"items\": {\r\n    \"type\": \"string\"\r\n  }\r\n}\r\n"
+              }
+            },
+            "output": {
+              "embeddings": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"},\"index\":{\"type\":\"number\"},\"text\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"},\"startOffset\":{\"type\":\"number\"},\"endOffset\":{\"type\":\"number\"},\"charCount\":{\"type\":\"number\"},\"headings\":{\"type\":\"array\",\"items\":{}},\"metadata\":{\"type\":\"object\",\"properties\":{}},\"embedding\":{\"type\":\"array\",\"items\":{}},\"dimensions\":{\"type\":\"number\"}}}}",
+                "fe_metadata": "[{\"id\": \"\", \"index\": 0, \"text\": \"\", \"source\": \"\", \"startOffset\": 0, \"endOffset\": 0, \"charCount\": 0, \"headings\": [], \"metadata\": {}, \"embedding\": [], \"dimensions\": 0}]"
+              },
+              "skippedFiles": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}",
+                "fe_metadata": "[{\"path\": \"\", \"reason\": \"\"}]"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "UpsertChunks",
+        "name": "UpsertChunks",
+        "description": "Iterate the embedded chunks and upsert one row per chunk into telecore_policy_kb (key, content, metadata, embedding). Replace mode makes re-ingestion idempotent.",
+        "type": "iterator",
+        "settings": {
+          "iterate": "=$activity[ChunkAndEmbedText].embeddings",
+          "accumulate": false,
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "activity": {
+          "ref": "github.com/tibco/flogo-activespaces/src/app/ActiveSpaces/activity/vectorupsert",
+          "settings": {
+            "asConnection": "conn://PolicyVectorStore.fgconn",
+            "writeMode": "Replace",
+            "tableName": "telecore_policy_kb",
+            "inputMode": "Single Row"
+          },
+          "input": {
+            "data": {
+              "mapping": {
+                "content": "=$iteration[value].text",
+                "embedding": {
+                  "@foreach($iteration[value].embedding,embedding)": {
+                    "=": "$loop"
+                  }
+                },
+                "key": "=$iteration[value].id",
+                "metadata": "=\"source=\" + $flow.body.documentId + \" | section=\" + coerce.toString($iteration[value].headings) + \" | chunk=\" + coerce.toString($iteration[value].index)"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "data": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"key\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"},\"metadata\":{\"type\":\"string\"},\"embedding\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}}}}",
+                "fe_metadata": "{\"type\":\"object\",\"properties\":{\"key\":{\"type\":\"string\"},\"content\":{\"type\":\"string\"},\"metadata\":{\"type\":\"string\"},\"embedding\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "LogIngest",
+        "name": "LogIngest",
+        "description": "Log what was ingested",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"[ingest/text] \" + $flow.body.documentId + \": embedded \" + coerce.toString($activity[ChunkAndEmbedText].count) + \" chunks\"",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "Return",
+        "name": "Return",
+        "description": "Return the ingestion summary",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": {
+                "mapping": {
+                  "chunksEmbedded": "=$activity[ChunkAndEmbedText].count",
+                  "embeddingModel": "=$activity[ChunkAndEmbedText].model",
+                  "skippedFiles": "=$activity[ChunkAndEmbedText].skippedFiles",
+                  "status": "INGESTED",
+                  "totalTokens": "=$activity[ChunkAndEmbedText].totalTokens"
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjYwLCJ5Ijo4MH0sIkNodW5rQW5kRW1iZWRUZXh0Ijp7IngiOjI1MCwieSI6ODB9LCJVcHNlcnRDaHVua3MiOnsieCI6NDQwLCJ5Ijo4MH0sIkxvZ0luZ2VzdCI6eyJ4Ijo2MzAsInkiOjgwfSwiUmV0dXJuIjp7IngiOjgyMCwieSI6ODB9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "body",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"documentId\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "data",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"status\":{\"type\":\"string\"},\"chunksEmbedded\":{\"type\":\"integer\"},\"embeddingModel\":{\"type\":\"string\"},\"totalTokens\":{\"type\":\"integer\"},\"skippedFiles\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveHTTPMessage\",\"properties\":{\"headers\":{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"body\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"documentId\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"}}}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"data\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"chunksEmbedded\":{\"type\":\"integer\"},\"embeddingModel\":{\"type\":\"string\"},\"totalTokens\":{\"type\":\"integer\"},\"skippedFiles\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}}},\"required\":[]}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveHTTPMessage.fgtrigger",
+        "action": {
+          "input": {
+            "body": "=$.body",
+            "headers": "=$.headers"
+          },
+          "output": {
+            "code": "=$.code",
+            "data": "=$.data"
+          }
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": {}
+        },
+        "schemas": {
+          "reply": {
+            "data": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"chunksEmbedded\":{\"type\":\"integer\"},\"embeddingModel\":{\"type\":\"string\"},\"totalTokens\":{\"type\":\"integer\"},\"skippedFiles\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}}",
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"},\"chunksEmbedded\":{\"type\":\"integer\"},\"embeddingModel\":{\"type\":\"string\"},\"totalTokens\":{\"type\":\"integer\"},\"skippedFiles\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}}}}}}"
+            },
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          },
+          "output": {
+            "headers": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+            },
+            "body": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"documentId\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"}}}",
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"documentId\":{\"type\":\"string\"},\"text\":{\"type\":\"string\"}}}"
+            }
+          }
+        },
+        "settings": {
+          "Method": "POST",
+          "reqType": "application/json",
+          "Path": "/policy/ingest/text",
+          "OutputValidation": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-ai-agent/src/app/AgenticAI/activity/chunkandembeddocuments",
+    "github.com/tibco/flogo-activespaces/src/app/ActiveSpaces/activity/vectorupsert",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/array",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTkiLCJ0YWciOiIzLjYuMTktYjg1OCIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vZmxvZ28tYWktYWdlbnQvc3JjL2FwcC9BZ2VudGljQUkiLCJpZCI6IkFnZW50aWNBSSIsInZlcnNpb24iOiIwLjkuNS1IRjEiLCJ0YWciOiIwLjkuNS1oZjEtYjI0IiwibmFtZSI6IkFnZW50aWMgQUkgKFRlY2ggUHJldmlldykiLCJzM2xvY2F0aW9uIjoiVGliY28vQWdlbnRpY0FJIiwiaXNVc2VyRXh0ZW5zaW9uIjpmYWxzZX0seyJyZWYiOiJnaXRodWIuY29tL3RpYmNvL2Zsb2dvLWFjdGl2ZXNwYWNlcy9zcmMvYXBwL0FjdGl2ZVNwYWNlcyIsImlkIjoiQWN0aXZlU3BhY2VzIiwidmVyc2lvbiI6IjMuMS4wIiwidGFnIjoiMy4xLjAtYjIwIiwibmFtZSI6IlRJQkNPIEFjdGl2ZVNwYWNlcyIsInMzbG9jYXRpb24iOiJUaWJjby9BY3RpdmVTcGFjZXMiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

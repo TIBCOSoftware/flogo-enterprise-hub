@@ -33,7 +33,7 @@ Build, orchestrate, and govern AI agents inside Flogo integration flows using th
 | [Apartment Finder Agent](./Agentic_AI/Feature_Samples/Apartment-Finder-Agent/) | Real Estate & Property Management | AI Agent Activity over a Flogo MCP server (8 tools); one tool books a tour and sends a real email |
 | [Drug Safety Intake Advisor](./Agentic_AI/Feature_Samples/LLMClient-Dynamic-Auth/) | Pharmaceutical & Life Sciences | LLM Client with **authenticated** MCP + A2A backends — provider, URLs and bearer tokens all injected at runtime |
 
-> **TIBCO Flogo® 3 users:** fifteen of these feature samples are also available in the Flogo 3.x folder-based project format under [`Agentic_AI/Flogo3x/`](./Agentic_AI/Flogo3x/README.md).
+> **TIBCO Flogo® 3 users:** sixteen of these feature samples are also available in the Flogo 3.x folder-based project format under [`Agentic_AI/Flogo3x/`](./Agentic_AI/Flogo3x/README.md).
 
 ### Agentic AI Industry Use-Case Demos
 
