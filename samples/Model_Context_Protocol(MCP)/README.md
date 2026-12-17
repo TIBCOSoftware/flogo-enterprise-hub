@@ -39,6 +39,7 @@ Samples grouped by **industry vertical**. The **MCP Features Demonstrated** colu
 |---|---|---|---|
 | [Product Catalog Service (Stateless)](./MCP_Stateless_Server/) | Read-only product catalog, horizontally scalable | Tools · **stateless mode** (`statelessServer: true`, no session ID) · `readOnly` hints | None |
 | [E-Commerce Order Insights (Structured Content)](./MCP_Structured_Content_And_Annotations/) | Order-management server returning typed output with routing hints | Tools · **Structured Content** (Tool Output Schema + `structuredContent`) · **content annotations** (audience / priority) | None |
+| [Partner Shipment Tracking (Metadata & Headers)](./MCP_Metadata_And_Headers/) | Partner gateway calling an API-key-protected tracking backend | **Protocol version** setting · **`_meta`** (client send, server read) · **custom HTTP request/response headers** · API-key `Authorization` header (requires Flogo 2.26.10) | API Key |
 
 ### IT Operations
 
@@ -70,6 +71,7 @@ New to MCP in Flogo? This path walks from the foundations to advanced capabiliti
 9. **[MCP Server Security Guide](./MCP_Server_Authentication/)** — choose and configure the right auth type.
 10. **[Patient Records with Scoped Access (JWT)](./MCP_JWT_Scope_Access_Control/)** → **[Patient Records with OAuth 2.0 (External IdP)](./MCP_OAuth2_Access_Control/)** — enforce per-tool scopes, then secure with an external IdP.
 11. **[Enterprise MCP Gateway (MCP Client)](./MCP_Client_Activity/)** — use Flogo as an MCP *client* to call and aggregate other MCP servers.
+12. **[Partner Shipment Tracking (Metadata & Headers)](./MCP_Metadata_And_Headers/)** — send and read `_meta`, set the protocol version, and pass custom HTTP headers in both directions (Flogo 2.26.10).
 
 ---
 
