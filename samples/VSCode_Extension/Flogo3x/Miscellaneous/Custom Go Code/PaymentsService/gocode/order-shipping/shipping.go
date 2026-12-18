@@ -22,6 +22,9 @@ const carrierURL = "https://rates.carrier.example.com/v1/quote"
 // carrierTimeout is how long QuoteShipping waits for the carrier's rate service.
 const carrierTimeout = 2 * time.Second
 
+// maxWeightKg is the heaviest parcel the carrier takes.
+const maxWeightKg = 1000
+
 // Quote is a shipping quote for one order.
 type Quote struct {
 	Carrier      string  `json:"carrier"`
@@ -53,9 +56,9 @@ func QuoteShipping(ctx activity.Context, goCtx context.Context, postalCode strin
 	}
 
 	postalCode = strings.TrimSpace(postalCode)
-	if postalCode == "" || weightKg <= 0 {
-		logger.Warnf("[%s] Rejected postal code %q, %.2f kg", quotedBy, postalCode, weightKg)
-		return Quote{}, fmt.Errorf("a postal code and a weight above 0 kg are required")
+	if postalCode == "" || weightKg <= 0 || weightKg > maxWeightKg {
+		logger.Warnf("[%s] Rejected postal code %q, %g kg", quotedBy, postalCode, weightKg)
+		return Quote{}, fmt.Errorf("a postal code and a weight above 0 and up to %d kg are required", maxWeightKg)
 	}
 
 	// The flow's context ends when the request ends; the deadline also stops a slow carrier.

@@ -94,7 +94,7 @@ func TestQuoteShippingRejectsBadInput(t *testing.T) {
 	for _, c := range []struct {
 		postalCode string
 		weightKg   float64
-	}{{"", 1}, {"10115", 0}, {"10115", -1}} {
+	}{{"", 1}, {"10115", 0}, {"10115", -1}, {"10115", 1e308}} {
 		if _, err := QuoteShipping(fakeContext{}, context.Background(), c.postalCode, c.weightKg); err == nil {
 			t.Errorf("%q, %v: want an error", c.postalCode, c.weightKg)
 		}

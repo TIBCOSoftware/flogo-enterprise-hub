@@ -41,8 +41,8 @@ A Go function that returns an `error` does not fail the activity: the error's te
 when the call succeeded, so the flow decides what to answer.
 
 - **Local** (`gocode/order-pricing`): the coupons `SAVE10`, `WELCOME15` and `VIP25` give 10, 15 and 25 percent; no
-  coupon gives none. An unknown coupon or a negative amount is an error. The code is part of the project, so every
-  build compiles the code as it is in `gocode` at that moment.
+  coupon gives none. An unknown coupon, or an amount below 0 or above 1,000,000, is an error. The code is part of the
+  project, so every build compiles the code as it is in `gocode` at that moment.
 - **External, Public** (`github.com/awakchau-tibco/iban-validator-go@v1.0.0`): checks the length for the country and
   the ISO 7064 mod-97 check digits, and returns the IBAN's parts. The activity pins the exact version and its
   checksums, so every build downloads exactly that code.
@@ -255,7 +255,7 @@ curl -i "http://localhost:9999/shipping/quote?postalCode=99501&weightKg=1"
 # after 2 seconds: 504 {"error":"carrier lookup failed: context deadline exceeded"}
 
 curl -i "http://localhost:9999/shipping/quote?postalCode=10115&weightKg=0"
-# 400 {"error":"a postal code and a weight above 0 kg are required"}
+# 400 {"error":"a postal code and a weight above 0 and up to 1000 kg are required"}
 ```
 
 The Go function logs one line per call, with its input and its result, next to the flow's own lines:
@@ -264,7 +264,7 @@ The Go function logs one line per call, with its input and its result, next to t
 INFO   [flogo.general.activity.gocode] -  [QuoteShipping/GetCarrierQuote] Postal code 10115, 2.50 kg: MetroParcel, 7.99, 2 days
 ERROR  [flogo.general.activity.gocode] -  [QuoteShipping/GetCarrierQuote] Postal code 99501, 1.00 kg: carrier lookup failed: context deadline exceeded
 WARN   [flogo.general.activity.log] -     Carrier did not answer in time: carrier lookup failed: context deadline exceeded
-WARN   [flogo.general.activity.gocode] -  [QuoteShipping/GetCarrierQuote] Rejected postal code "10115", 0.00 kg
+WARN   [flogo.general.activity.gocode] -  [QuoteShipping/GetCarrierQuote] Rejected postal code "10115", 0 kg
 ```
 
 ## Change the Go code

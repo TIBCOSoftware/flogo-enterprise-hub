@@ -15,6 +15,7 @@ func TestApplyDiscount(t *testing.T) {
 		{50, "", 50, 0, false},
 		{50, "BOGUS", 0, 0, true},
 		{-1, "SAVE10", 0, 0, true},
+		{1e308, "SAVE10", 0, 0, true},
 	}
 	for _, c := range cases {
 		got, pct, err := ApplyDiscount(c.amount, c.coupon)
