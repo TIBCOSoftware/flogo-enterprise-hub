@@ -1,0 +1,314 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "GetOrder",
+    "description": "Answers getOrder: the order for ORD-1001 or ORD-1002, the declared InvalidOrderId fault for an id that is not of the form ORD-NNNN, or the declared OrderNotFound fault.",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "LogOrderRequest",
+        "type": "label",
+        "label": "StartActivity to LogOrderRequest"
+      },
+      {
+        "id": 5,
+        "from": "LogOrderRequest",
+        "to": "ReturnInvalidOrderId",
+        "type": "expression",
+        "label": "LogOrderRequest to ReturnInvalidOrderId",
+        "value": "string.matchRegEx(\"^ORD-[0-9]{4}$\", $flow.requestBody.getOrder.orderId) == false"
+      },
+      {
+        "id": 2,
+        "from": "LogOrderRequest",
+        "to": "ReturnOrder1001",
+        "type": "expression",
+        "label": "LogOrderRequest to ReturnOrder1001",
+        "value": "$flow.requestBody.getOrder.orderId == \"ORD-1001\""
+      },
+      {
+        "id": 3,
+        "from": "LogOrderRequest",
+        "to": "ReturnOrder1002",
+        "type": "expression",
+        "label": "LogOrderRequest to ReturnOrder1002",
+        "value": "$flow.requestBody.getOrder.orderId == \"ORD-1002\""
+      },
+      {
+        "id": 4,
+        "from": "LogOrderRequest",
+        "to": "ReturnOrderNotFound",
+        "type": "exprOtherwise",
+        "label": "LogOrderRequest to ReturnOrderNotFound"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "LogOrderRequest",
+        "name": "LogOrderRequest",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"Looking up order \" + $flow.requestBody.getOrder.orderId",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnOrder1001",
+        "name": "ReturnOrder1001",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "reply": {
+                "mapping": {
+                  "body": {
+                    "getOrderResponse": {
+                      "order": {
+                        "currency": "USD",
+                        "customerName": "Acme Corporation",
+                        "item": [
+                          {
+                            "description": "Wireless keyboard",
+                            "quantity": 2,
+                            "sku": "KB-200",
+                            "unitPrice": 49.99
+                          },
+                          {
+                            "description": "USB-C docking station",
+                            "quantity": 1,
+                            "sku": "DS-410",
+                            "unitPrice": 189.5
+                          }
+                        ],
+                        "orderDate": "2026-11-20",
+                        "orderId": "=$flow.requestBody.getOrder.orderId",
+                        "status": "SHIPPED",
+                        "totalAmount": 289.48
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "ReturnOrder1002",
+        "name": "ReturnOrder1002",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "reply": {
+                "mapping": {
+                  "body": {
+                    "getOrderResponse": {
+                      "order": {
+                        "currency": "EUR",
+                        "customerName": "Globex Ltd",
+                        "item": [
+                          {
+                            "description": "27-inch monitor",
+                            "quantity": 3,
+                            "sku": "MN-270",
+                            "unitPrice": 219.99
+                          }
+                        ],
+                        "orderDate": "2026-11-23",
+                        "orderId": "=$flow.requestBody.getOrder.orderId",
+                        "status": "NEW",
+                        "totalAmount": 659.97
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "ReturnInvalidOrderId",
+        "name": "ReturnInvalidOrderId",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "reply": {
+                "mapping": {
+                  "fault": {
+                    "faultcode": "Client",
+                    "faultstring": "=\"Order id '\" + $flow.requestBody.getOrder.orderId + \"' is not valid\"",
+                    "detail": {
+                      "InvalidOrderId": {
+                        "orderId": "=$flow.requestBody.getOrder.orderId",
+                        "expectedFormat": "ORD- followed by 4 digits, for example ORD-1001"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "ReturnOrderNotFound",
+        "name": "ReturnOrderNotFound",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "reply": {
+                "mapping": {
+                  "fault": {
+                    "detail": {
+                      "OrderNotFound": {
+                        "message": "No order with this id exists in the order system.",
+                        "orderId": "=$flow.requestBody.getOrder.orderId"
+                      }
+                    },
+                    "faultcode": "Server",
+                    "faultstring": "=\"Order \" + $flow.requestBody.getOrder.orderId + \" was not found\""
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MTAwfSwiTG9nT3JkZXJSZXF1ZXN0Ijp7IngiOjMwMCwieSI6MTAwfSwiUmV0dXJuT3JkZXIxMDAxIjp7IngiOjU1MCwieSI6MzB9LCJSZXR1cm5PcmRlcjEwMDIiOnsieCI6NTUwLCJ5IjoxNjB9LCJSZXR1cm5PcmRlck5vdEZvdW5kIjp7IngiOjU1MCwieSI6MjkwfSwiUmV0dXJuSW52YWxpZE9yZGVySWQiOnsieCI6NTUwLCJ5Ijo0MzB9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "requestBody",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"getOrder\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}}}}"
+          }
+        },
+        {
+          "name": "httpHeaders",
+          "type": "object"
+        },
+        {
+          "name": "soapAction",
+          "type": "string"
+        },
+        {
+          "name": "operation",
+          "type": "string"
+        },
+        {
+          "name": "authenticatedUser",
+          "type": "string"
+        },
+        {
+          "name": "clientCertificateSubject",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "reply",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"body\":{\"type\":\"object\",\"properties\":{\"getOrderResponse\":{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"item\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"}}}}}}},\"headers\":{\"type\":\"object\",\"properties\":{}},\"fault\":{\"type\":\"object\",\"properties\":{\"faultcode\":{\"type\":\"string\"},\"faultcodeNamespace\":{\"type\":\"string\"},\"faultstring\":{\"type\":\"string\"},\"faultactor\":{\"type\":\"string\"},\"faultsubcodes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"codeNamespace\":{\"type\":\"string\"}}}},\"detail\":{\"type\":\"object\",\"properties\":{\"InvalidOrderId\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"expectedFormat\":{\"type\":\"string\"}}},\"OrderNotFound\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}},\"detailXml\":{\"type\":\"string\"}}}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveSOAPRequest\",\"properties\":{\"requestBody\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"getOrder\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}}}}},\"httpHeaders\":{\"type\":\"object\"},\"soapAction\":{\"type\":\"string\",\"required\":false},\"operation\":{\"type\":\"string\",\"required\":false},\"authenticatedUser\":{\"type\":\"string\",\"required\":false},\"clientCertificateSubject\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"reply\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"object\",\"properties\":{\"getOrderResponse\":{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"item\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"}}}}}}},\"headers\":{\"type\":\"object\",\"properties\":{}},\"fault\":{\"type\":\"object\",\"properties\":{\"faultcode\":{\"type\":\"string\"},\"faultcodeNamespace\":{\"type\":\"string\"},\"faultstring\":{\"type\":\"string\"},\"faultactor\":{\"type\":\"string\"},\"faultsubcodes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"codeNamespace\":{\"type\":\"string\"}}}},\"detail\":{\"type\":\"object\",\"properties\":{\"InvalidOrderId\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"expectedFormat\":{\"type\":\"string\"}}},\"OrderNotFound\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}},\"detailXml\":{\"type\":\"string\"}}}}}},\"required\":[]}"
+      }
+    },
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveSOAPRequest.fgtrigger",
+        "action": {
+          "input": {
+            "authenticatedUser": "=$.authenticatedUser",
+            "clientCertificateSubject": "=$.clientCertificateSubject",
+            "httpHeaders": "=$.httpHeaders",
+            "operation": "=$.operation",
+            "requestBody": "=$.requestBody",
+            "requestHeaders": "=$.requestHeaders",
+            "soapAction": "=$.soapAction"
+          },
+          "output": {
+            "reply": "=$.reply"
+          }
+        },
+        "schemas": {
+          "reply": {
+            "reply": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"object\",\"properties\":{\"getOrderResponse\":{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"item\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"}}}}}}},\"headers\":{\"type\":\"object\",\"properties\":{}},\"fault\":{\"type\":\"object\",\"properties\":{\"faultcode\":{\"type\":\"string\"},\"faultcodeNamespace\":{\"type\":\"string\"},\"faultstring\":{\"type\":\"string\"},\"faultactor\":{\"type\":\"string\"},\"faultsubcodes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"codeNamespace\":{\"type\":\"string\"}}}},\"detail\":{\"type\":\"object\",\"properties\":{\"InvalidOrderId\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"expectedFormat\":{\"type\":\"string\"}}},\"OrderNotFound\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}},\"detailXml\":{\"type\":\"string\"}}}}}",
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"object\",\"properties\":{\"getOrderResponse\":{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"item\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"}}}}}}},\"headers\":{\"type\":\"object\",\"properties\":{}},\"fault\":{\"type\":\"object\",\"properties\":{\"faultcode\":{\"type\":\"string\"},\"faultcodeNamespace\":{\"type\":\"string\"},\"faultstring\":{\"type\":\"string\"},\"faultactor\":{\"type\":\"string\"},\"faultsubcodes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"codeNamespace\":{\"type\":\"string\"}}}},\"detail\":{\"type\":\"object\",\"properties\":{\"InvalidOrderId\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"expectedFormat\":{\"type\":\"string\"}}},\"OrderNotFound\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}},\"detailXml\":{\"type\":\"string\"}}}}}"
+            }
+          },
+          "output": {
+            "requestBody": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"getOrder\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}}}}}",
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"getOrder\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}}}}}"
+            },
+            "requestHeaders": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}"
+            }
+          }
+        },
+        "settings": {
+          "operation": "OrderService:OrderServicePort:getOrder",
+          "soapAction": "http://example.com/orders/getOrder",
+          "xmlMode": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/array",
+    "github.com/project-flogo/contrib/function/string"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTkiLCJ0YWciOiIzLjYuMTktYjg1OCIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

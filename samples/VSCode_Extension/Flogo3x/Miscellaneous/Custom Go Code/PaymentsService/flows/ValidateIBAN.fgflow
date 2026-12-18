@@ -1,0 +1,338 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "ValidateIBAN",
+    "description": "External Public Go Code: GET /iban/{iban} validates an IBAN with the public Go module github.com/awakchau-tibco/iban-validator-go.",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "LogRequest",
+        "type": "label",
+        "label": "StartActivity to LogRequest"
+      },
+      {
+        "id": 2,
+        "from": "LogRequest",
+        "to": "ValidateIBAN",
+        "type": "label",
+        "label": "LogRequest to ValidateIBAN"
+      },
+      {
+        "id": 3,
+        "from": "ValidateIBAN",
+        "to": "LogValid",
+        "type": "expression",
+        "label": "ValidateIBAN to LogValid",
+        "value": "$activity[ValidateIBAN].output.error == \"\""
+      },
+      {
+        "id": 4,
+        "from": "LogValid",
+        "to": "ReturnValid",
+        "type": "label",
+        "label": "LogValid to ReturnValid"
+      },
+      {
+        "id": 5,
+        "from": "ValidateIBAN",
+        "to": "LogInvalid",
+        "type": "exprOtherwise",
+        "label": "ValidateIBAN to LogInvalid"
+      },
+      {
+        "id": 6,
+        "from": "LogInvalid",
+        "to": "ReturnInvalid",
+        "type": "label",
+        "label": "LogInvalid to ReturnInvalid"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "LogRequest",
+        "name": "LogRequest",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"Validating IBAN \" + $flow.pathParams.iban",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ValidateIBAN",
+        "name": "ValidateIBAN",
+        "description": "Calls Validate of the public Go module github.com/awakchau-tibco/iban-validator-go (Module Source External, Public).",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/gocode",
+          "settings": {
+            "moduleSource": "External",
+            "localModule": "",
+            "moduleAccess": "Public",
+            "privatePattern": "",
+            "gitUsername": "",
+            "gitToken": "",
+            "goModule": "github.com/awakchau-tibco/iban-validator-go@v1.0.0",
+            "resolvedVersion": "v1.0.0",
+            "function": "github.com/awakchau-tibco/iban-validator-go.Validate",
+            "signature": "func(iban string) (account github.com/awakchau-tibco/iban-validator-go.Account, error)",
+            "shapeHash": "8b061763d9cb37495deb6df54fe9557e4adb4bc3a696d785787d3fb747da8f9a",
+            "moduleSum": "h1:Yp5reA/unMutsYlbaUIP2ByKAH5AUk+6iVhUctfaZ90=",
+            "goModSum": "h1:mhEAg/3Vqh/Q2gxo58PDe3Dl5aoTg7sBiD8ZOifO5QU=",
+            "describedAt": "2026-12-17T09:00:00Z"
+          },
+          "input": {
+            "input": {
+              "mapping": {
+                "iban": "=$flow.pathParams.iban"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"iban\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"iban\":{\"type\":\"string\"}}}"
+              }
+            },
+            "output": {
+              "output": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"account\":{\"type\":\"object\",\"properties\":{\"iban\":{\"type\":\"string\"},\"formatted\":{\"type\":\"string\"},\"countryCode\":{\"type\":\"string\"},\"checkDigits\":{\"type\":\"string\"},\"bban\":{\"type\":\"string\"}}},\"error\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"account\":{\"type\":\"object\",\"properties\":{\"iban\":{\"type\":\"string\"},\"formatted\":{\"type\":\"string\"},\"countryCode\":{\"type\":\"string\"},\"checkDigits\":{\"type\":\"string\"},\"bban\":{\"type\":\"string\"}}},\"error\":{\"type\":\"string\"}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "LogValid",
+        "name": "LogValid",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"Valid IBAN of country \" + $activity[ValidateIBAN].output.account.countryCode",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnValid",
+        "name": "ReturnValid",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": {
+                "mapping": {
+                  "valid": true,
+                  "iban": "=$activity[ValidateIBAN].output.account.formatted",
+                  "countryCode": "=$activity[ValidateIBAN].output.account.countryCode",
+                  "checkDigits": "=$activity[ValidateIBAN].output.account.checkDigits",
+                  "bban": "=$activity[ValidateIBAN].output.account.bban"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "LogInvalid",
+        "name": "LogInvalid",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "WARN",
+            "flowInfo": false,
+            "message": "=\"Invalid IBAN: \" + $activity[ValidateIBAN].output.error",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnInvalid",
+        "name": "ReturnInvalid",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 400,
+              "data": {
+                "mapping": {
+                  "valid": false,
+                  "error": "=$activity[ValidateIBAN].output.error"
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjYwLCJ5Ijo2MH0sIkxvZ1JlcXVlc3QiOnsieCI6MjYwLCJ5IjoxNjB9LCJWYWxpZGF0ZUlCQU4iOnsieCI6NDgwLCJ5IjoxNjB9LCJMb2dWYWxpZCI6eyJ4Ijo3MjAsInkiOjEwMH0sIlJldHVyblZhbGlkIjp7IngiOjk0MCwieSI6MTAwfSwiTG9nSW52YWxpZCI6eyJ4Ijo3MjAsInkiOjI0MH0sIlJldHVybkludmFsaWQiOnsieCI6OTQwLCJ5IjoyNDB9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "pathParams",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"iban\":{\"type\":\"string\"}}"
+          }
+        },
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "data",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"valid\":{\"type\":\"boolean\"},\"iban\":{\"type\":\"string\"},\"countryCode\":{\"type\":\"string\"},\"checkDigits\":{\"type\":\"string\"},\"bban\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveHTTPMessage\",\"properties\":{\"pathParams\":{\"type\":\"object\",\"properties\":{\"iban\":{\"type\":\"string\"}},\"required\":[\"iban\"]},\"headers\":{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"requestURI\":{\"type\":\"string\",\"required\":false},\"method\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"data\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"valid\":{\"type\":\"boolean\"},\"iban\":{\"type\":\"string\"},\"countryCode\":{\"type\":\"string\"},\"checkDigits\":{\"type\":\"string\"},\"bban\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}},\"required\":[]}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveHTTPMessage.fgtrigger",
+        "action": {
+          "input": {
+            "pathParams": "=$.pathParams",
+            "headers": "=$.headers"
+          },
+          "output": {
+            "code": "=$.code",
+            "data": "=$.data"
+          }
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "reply": {
+            "data": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"valid\":{\"type\":\"boolean\"},\"iban\":{\"type\":\"string\"},\"countryCode\":{\"type\":\"string\"},\"checkDigits\":{\"type\":\"string\"},\"bban\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}",
+              "fe_metadata": "{\n    \"valid\": true,\n    \"iban\": \"\",\n    \"countryCode\": \"\",\n    \"checkDigits\": \"\",\n    \"bban\": \"\",\n    \"error\": \"\"\n}"
+            },
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          },
+          "output": {
+            "pathParams": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"iban\":{\"type\":\"string\"}},\"required\":[\"iban\"]}",
+              "fe_metadata": "[{\"parameterName\":\"iban\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"true\"}]"
+            },
+            "headers": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+            }
+          }
+        },
+        "settings": {
+          "Method": "GET",
+          "reqType": "application/json",
+          "Path": "/iban/{iban}",
+          "OutputValidation": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-general/src/app/General/activity/gocode",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTkiLCJ0YWciOiIzLjYuMTktYjg1OCIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

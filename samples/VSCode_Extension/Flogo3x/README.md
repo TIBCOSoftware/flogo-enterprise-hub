@@ -1,6 +1,6 @@
 # **TIBCO Flogo® 3 Core & Connector Samples**
 
-Build **enterprise integration flows** visually with **TIBCO Flogo® 3** — the low-code / no-code integration platform inside VS Code. These samples use the **Flogo 3 folder-based project format** (modular `app.fgmd`, `app.fgprops`, `flows/`, `triggers/`, `connections/`) and cover REST, gRPC, and GraphQL API development; enterprise connectors for Salesforce, SAP, Oracle, PostgreSQL, Redis, Kafka, FTL, Google Cloud Storage, and more; flow design patterns; and unit testing — all without writing boilerplate code.
+Build **enterprise integration flows** visually with **TIBCO Flogo® 3** — the low-code / no-code integration platform inside VS Code. These samples use the **Flogo 3 folder-based project format** (modular `app.fgmd`, `app.fgprops`, `flows/`, `triggers/`, `connections/`) and cover REST, gRPC, GraphQL, and SOAP API development; enterprise connectors for Salesforce, SAP, Oracle, PostgreSQL, Redis, Kafka, FTL, Google Cloud Storage, and more; flow design patterns; and unit testing — all without writing boilerplate code.
 
 Each sample mirrors the path of its 2.x counterpart under [`../Flogo2x/`](../Flogo2x/) and has its own `README.md` with prerequisites and step-by-step run instructions (screenshot-free — steps only, so they stay accurate over time).
 
@@ -14,6 +14,7 @@ Each sample mirrors the path of its 2.x counterpart under [`../Flogo2x/`](../Flo
 | [REST OAuth2 — Google Tasks](./API-Development/REST/rest-client-auth-OAuth2/) | REST | OAuth2 authentication flow with Google Tasks API |
 | [gRPC with TLS](./API-Development/gRPC/all-tls/) | gRPC | Bidirectional gRPC client and server with mutual TLS authentication |
 | [GraphQL Basic](./API-Development/graphQL/Basic/) | GraphQL | GraphQL server using the GraphQL Trigger with schema defined via App-Level Spec |
+| [SOAP Basic](./API-Development/SOAP/Basic/) | SOAP | Order service published from a WSDL with the Receive SOAP Request trigger, and a REST API that calls it with the Invoke SOAP Service activity |
 
 ---
 
@@ -89,6 +90,14 @@ Each sample mirrors the path of its 2.x counterpart under [`../Flogo2x/`](../Flo
 
 ---
 
+## Miscellaneous
+
+| Sample | Description |
+|--------|-------------|
+| [Custom Go Code](./Miscellaneous/Custom%20Go%20Code/) | Call your own Go functions from a flow with the Go Code activity: a Local module in the project's `gocode` folder, a public External module, and Go code that uses the activity's logger, `context.Context` and the tracing context |
+
+---
+
 ## Prerequisites
 
 - **Microsoft Visual Studio Code** with the **TIBCO Flogo® 3 Extension** installed
@@ -104,6 +113,7 @@ Each sample mirrors the path of its 2.x counterpart under [`../Flogo2x/`](../Flo
   - SAP: SAP S/4HANA system with the RFC SDK
   - Redis: Redis server instance
   - Google Cloud Storage: a GCP service account key with Cloud Storage permissions
+  - Custom Go Code: Go on the `PATH`, and access to the Go module proxy for the External module
 
 ## Quick Start
 
