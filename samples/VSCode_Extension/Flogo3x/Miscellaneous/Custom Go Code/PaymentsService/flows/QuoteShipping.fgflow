@@ -1,0 +1,400 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "QuoteShipping",
+    "description": "Local Go Code with contexts: GET /shipping/quote?postalCode=10115&weightKg=2.5 quotes shipping with Go code that logs through the activity's logger and sets a deadline on the flow's context.",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "LogRequest",
+        "type": "label",
+        "label": "StartActivity to LogRequest"
+      },
+      {
+        "id": 2,
+        "from": "LogRequest",
+        "to": "GetCarrierQuote",
+        "type": "label",
+        "label": "LogRequest to GetCarrierQuote"
+      },
+      {
+        "id": 3,
+        "from": "GetCarrierQuote",
+        "to": "LogQuote",
+        "type": "expression",
+        "label": "GetCarrierQuote to LogQuote",
+        "value": "$activity[GetCarrierQuote].output.error == \"\""
+      },
+      {
+        "id": 4,
+        "from": "LogQuote",
+        "to": "ReturnQuote",
+        "type": "label",
+        "label": "LogQuote to ReturnQuote"
+      },
+      {
+        "id": 5,
+        "from": "GetCarrierQuote",
+        "to": "LogTimeout",
+        "type": "expression",
+        "label": "GetCarrierQuote to LogTimeout",
+        "value": "string.contains($activity[GetCarrierQuote].output.error, \"deadline exceeded\")"
+      },
+      {
+        "id": 6,
+        "from": "LogTimeout",
+        "to": "ReturnTimeout",
+        "type": "label",
+        "label": "LogTimeout to ReturnTimeout"
+      },
+      {
+        "id": 7,
+        "from": "GetCarrierQuote",
+        "to": "LogRejected",
+        "type": "exprOtherwise",
+        "label": "GetCarrierQuote to LogRejected"
+      },
+      {
+        "id": 8,
+        "from": "LogRejected",
+        "to": "ReturnRejected",
+        "type": "label",
+        "label": "LogRejected to ReturnRejected"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "LogRequest",
+        "name": "LogRequest",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"Shipping quote requested for postal code \" + $flow.queryParams.postalCode",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "GetCarrierQuote",
+        "name": "GetCarrierQuote",
+        "description": "Calls QuoteShipping of the Go module in gocode/order-shipping. The function takes activity.Context (the activity's logger, task and flow names) and context.Context (the flow's context, used for a deadline); the activity passes both in, so they are not input fields.",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/gocode",
+          "settings": {
+            "moduleSource": "Local",
+            "localModule": "gocode/order-shipping",
+            "moduleAccess": "",
+            "privatePattern": "",
+            "gitUsername": "",
+            "gitToken": "",
+            "goModule": "",
+            "resolvedVersion": "",
+            "function": "gocode/order-shipping:example.com/ordershipping.QuoteShipping",
+            "signature": "func(_ activity.Context, _ context.Context, postalCode string, weightKg float64) (quote example.com/ordershipping.Quote, error)",
+            "shapeHash": "c8fedb781418a611975d2c1996d242bea7305de21bbd91bee5cd3eebd46d7306",
+            "moduleSum": "",
+            "goModSum": "",
+            "describedAt": ""
+          },
+          "input": {
+            "input": {
+              "mapping": {
+                "postalCode": "=$flow.queryParams.postalCode",
+                "weightKg": "=$flow.queryParams.weightKg"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"}}}"
+              }
+            },
+            "output": {
+              "output": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"quote\":{\"type\":\"object\",\"properties\":{\"carrier\":{\"type\":\"string\"},\"cost\":{\"type\":\"number\"},\"deliveryDays\":{\"type\":\"integer\",\"minimum\":-9223372036854775808,\"maximum\":9223372036854775807},\"quotedBy\":{\"type\":\"string\"},\"traceId\":{\"type\":\"string\"}}},\"error\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"quote\":{\"type\":\"object\",\"properties\":{\"carrier\":{\"type\":\"string\"},\"cost\":{\"type\":\"number\"},\"deliveryDays\":{\"type\":\"integer\",\"minimum\":-9223372036854775808,\"maximum\":9223372036854775807},\"quotedBy\":{\"type\":\"string\"},\"traceId\":{\"type\":\"string\"}}},\"error\":{\"type\":\"string\"}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "LogQuote",
+        "name": "LogQuote",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"Quote from \" + $activity[GetCarrierQuote].output.quote.carrier + \": \" + coerce.toString($activity[GetCarrierQuote].output.quote.cost)",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnQuote",
+        "name": "ReturnQuote",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": {
+                "mapping": {
+                  "postalCode": "=$flow.queryParams.postalCode",
+                  "weightKg": "=$flow.queryParams.weightKg",
+                  "carrier": "=$activity[GetCarrierQuote].output.quote.carrier",
+                  "cost": "=$activity[GetCarrierQuote].output.quote.cost",
+                  "deliveryDays": "=$activity[GetCarrierQuote].output.quote.deliveryDays",
+                  "quotedBy": "=$activity[GetCarrierQuote].output.quote.quotedBy",
+                  "traceId": "=$activity[GetCarrierQuote].output.quote.traceId"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "LogTimeout",
+        "name": "LogTimeout",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "WARN",
+            "flowInfo": false,
+            "message": "=\"Carrier did not answer in time: \" + $activity[GetCarrierQuote].output.error",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnTimeout",
+        "name": "ReturnTimeout",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 504,
+              "data": {
+                "mapping": {
+                  "error": "=$activity[GetCarrierQuote].output.error"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "LogRejected",
+        "name": "LogRejected",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "WARN",
+            "flowInfo": false,
+            "message": "=\"Shipping quote rejected: \" + $activity[GetCarrierQuote].output.error",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnRejected",
+        "name": "ReturnRejected",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 400,
+              "data": {
+                "mapping": {
+                  "error": "=$activity[GetCarrierQuote].output.error"
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjYwLCJ5Ijo2MH0sIkxvZ1JlcXVlc3QiOnsieCI6MjYwLCJ5IjoxODB9LCJHZXRDYXJyaWVyUXVvdGUiOnsieCI6NDgwLCJ5IjoxODB9LCJMb2dRdW90ZSI6eyJ4Ijo3MjAsInkiOjYwfSwiUmV0dXJuUXVvdGUiOnsieCI6OTQwLCJ5Ijo2MH0sIkxvZ1RpbWVvdXQiOnsieCI6NzIwLCJ5IjoxODB9LCJSZXR1cm5UaW1lb3V0Ijp7IngiOjk0MCwieSI6MTgwfSwiTG9nUmVqZWN0ZWQiOnsieCI6NzIwLCJ5IjozMDB9LCJSZXR1cm5SZWplY3RlZCI6eyJ4Ijo5NDAsInkiOjMwMH19",
+    "metadata": {
+      "input": [
+        {
+          "name": "queryParams",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"}}"
+          }
+        },
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "data",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"},\"carrier\":{\"type\":\"string\"},\"cost\":{\"type\":\"number\"},\"deliveryDays\":{\"type\":\"integer\"},\"quotedBy\":{\"type\":\"string\"},\"traceId\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveHTTPMessage\",\"properties\":{\"queryParams\":{\"type\":\"object\",\"properties\":{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"}},\"required\":[\"postalCode\",\"weightKg\"]},\"headers\":{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"requestURI\":{\"type\":\"string\",\"required\":false},\"method\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"data\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"},\"carrier\":{\"type\":\"string\"},\"cost\":{\"type\":\"number\"},\"deliveryDays\":{\"type\":\"integer\"},\"quotedBy\":{\"type\":\"string\"},\"traceId\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}},\"required\":[]}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveHTTPMessage.fgtrigger",
+        "action": {
+          "input": {
+            "queryParams": "=$.queryParams",
+            "headers": "=$.headers"
+          },
+          "output": {
+            "code": "=$.code",
+            "data": "=$.data"
+          }
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "reply": {
+            "data": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"},\"carrier\":{\"type\":\"string\"},\"cost\":{\"type\":\"number\"},\"deliveryDays\":{\"type\":\"integer\"},\"quotedBy\":{\"type\":\"string\"},\"traceId\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}",
+              "fe_metadata": "{\n    \"postalCode\": \"\",\n    \"weightKg\": 0,\n    \"carrier\": \"\",\n    \"cost\": 0,\n    \"deliveryDays\": 0,\n    \"quotedBy\": \"\",\n    \"traceId\": \"\",\n    \"error\": \"\"\n}"
+            },
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          },
+          "output": {
+            "queryParams": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"postalCode\":{\"type\":\"string\"},\"weightKg\":{\"type\":\"number\"}},\"required\":[\"postalCode\",\"weightKg\"]}",
+              "fe_metadata": "[{\"parameterName\":\"postalCode\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"true\"},{\"parameterName\":\"weightKg\",\"type\":\"number\",\"repeating\":\"false\",\"required\":\"true\"}]"
+            },
+            "headers": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+            }
+          }
+        },
+        "settings": {
+          "Method": "GET",
+          "reqType": "application/json",
+          "Path": "/shipping/quote",
+          "OutputValidation": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-general/src/app/General/activity/gocode",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/string"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTkiLCJ0YWciOiIzLjYuMTktYjg1OCIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

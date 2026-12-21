@@ -1,0 +1,337 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "PriceCheckout",
+    "description": "Local Go Code: GET /checkout/price?amount=120&coupon=SAVE10 applies a coupon with Go code kept in the project's gocode folder.",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "LogRequest",
+        "type": "label",
+        "label": "StartActivity to LogRequest"
+      },
+      {
+        "id": 2,
+        "from": "LogRequest",
+        "to": "ApplyDiscount",
+        "type": "label",
+        "label": "LogRequest to ApplyDiscount"
+      },
+      {
+        "id": 3,
+        "from": "ApplyDiscount",
+        "to": "LogPrice",
+        "type": "expression",
+        "label": "ApplyDiscount to LogPrice",
+        "value": "$activity[ApplyDiscount].output.err == \"\""
+      },
+      {
+        "id": 4,
+        "from": "LogPrice",
+        "to": "ReturnPrice",
+        "type": "label",
+        "label": "LogPrice to ReturnPrice"
+      },
+      {
+        "id": 5,
+        "from": "ApplyDiscount",
+        "to": "LogRejected",
+        "type": "exprOtherwise",
+        "label": "ApplyDiscount to LogRejected"
+      },
+      {
+        "id": 6,
+        "from": "LogRejected",
+        "to": "ReturnRejected",
+        "type": "label",
+        "label": "LogRejected to ReturnRejected"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "LogRequest",
+        "name": "LogRequest",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"Pricing a checkout of \" + coerce.toString($flow.queryParams.amount) + \" with coupon '\" + coerce.toString($flow.queryParams.coupon) + \"'\"",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ApplyDiscount",
+        "name": "ApplyDiscount",
+        "description": "Calls ApplyDiscount of the Go module in gocode/order-pricing (Module Source Local).",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/gocode",
+          "settings": {
+            "moduleSource": "Local",
+            "localModule": "gocode/order-pricing",
+            "moduleAccess": "",
+            "privatePattern": "",
+            "gitUsername": "",
+            "gitToken": "",
+            "goModule": "",
+            "resolvedVersion": "",
+            "function": "gocode/order-pricing:example.com/orderpricing.ApplyDiscount",
+            "signature": "func(amount float64, couponCode string) (finalAmount float64, discountPercent int, error)",
+            "shapeHash": "b57c4092939a2f55b82fd053401d2d3a0fd75cdbbb1a8d436fcfedf1f3c0e05a",
+            "moduleSum": "",
+            "goModSum": "",
+            "describedAt": ""
+          },
+          "input": {
+            "input": {
+              "mapping": {
+                "amount": "=$flow.queryParams.amount",
+                "couponCode": "=$flow.queryParams.coupon"
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"number\"},\"couponCode\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"number\"},\"couponCode\":{\"type\":\"string\"}}}"
+              }
+            },
+            "output": {
+              "output": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"finalAmount\":{\"type\":\"number\"},\"discountPercent\":{\"type\":\"integer\",\"minimum\":-9223372036854775808,\"maximum\":9223372036854775807},\"err\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"finalAmount\":{\"type\":\"number\"},\"discountPercent\":{\"type\":\"integer\",\"minimum\":-9223372036854775808,\"maximum\":9223372036854775807},\"err\":{\"type\":\"string\"}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "LogPrice",
+        "name": "LogPrice",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"Final amount \" + coerce.toString($activity[ApplyDiscount].output.finalAmount) + \" after a discount of \" + coerce.toString($activity[ApplyDiscount].output.discountPercent) + \"%\"",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnPrice",
+        "name": "ReturnPrice",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": {
+                "mapping": {
+                  "amount": "=$flow.queryParams.amount",
+                  "couponCode": "=$flow.queryParams.coupon",
+                  "discountPercent": "=$activity[ApplyDiscount].output.discountPercent",
+                  "finalAmount": "=$activity[ApplyDiscount].output.finalAmount"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "LogRejected",
+        "name": "LogRejected",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "WARN",
+            "flowInfo": false,
+            "message": "=\"Checkout rejected: \" + $activity[ApplyDiscount].output.err",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnRejected",
+        "name": "ReturnRejected",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 400,
+              "data": {
+                "mapping": {
+                  "error": "=$activity[ApplyDiscount].output.err"
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjYwLCJ5Ijo2MH0sIkxvZ1JlcXVlc3QiOnsieCI6MjYwLCJ5IjoxNjB9LCJBcHBseURpc2NvdW50Ijp7IngiOjQ4MCwieSI6MTYwfSwiTG9nUHJpY2UiOnsieCI6NzIwLCJ5IjoxMDB9LCJSZXR1cm5QcmljZSI6eyJ4Ijo5NDAsInkiOjEwMH0sIkxvZ1JlamVjdGVkIjp7IngiOjcyMCwieSI6MjQwfSwiUmV0dXJuUmVqZWN0ZWQiOnsieCI6OTQwLCJ5IjoyNDB9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "queryParams",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"amount\":{\"type\":\"number\"},\"coupon\":{\"type\":\"string\"}}"
+          }
+        },
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "data",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"amount\":{\"type\":\"number\"},\"couponCode\":{\"type\":\"string\"},\"discountPercent\":{\"type\":\"integer\"},\"finalAmount\":{\"type\":\"number\"},\"error\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveHTTPMessage\",\"properties\":{\"queryParams\":{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"number\"},\"coupon\":{\"type\":\"string\"}},\"required\":[\"amount\"]},\"headers\":{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"requestURI\":{\"type\":\"string\",\"required\":false},\"method\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"data\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"number\"},\"couponCode\":{\"type\":\"string\"},\"discountPercent\":{\"type\":\"integer\"},\"finalAmount\":{\"type\":\"number\"},\"error\":{\"type\":\"string\"}}}},\"required\":[]}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveHTTPMessage.fgtrigger",
+        "action": {
+          "input": {
+            "queryParams": "=$.queryParams",
+            "headers": "=$.headers"
+          },
+          "output": {
+            "code": "=$.code",
+            "data": "=$.data"
+          }
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": ""
+        },
+        "schemas": {
+          "reply": {
+            "data": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"number\"},\"couponCode\":{\"type\":\"string\"},\"discountPercent\":{\"type\":\"integer\"},\"finalAmount\":{\"type\":\"number\"},\"error\":{\"type\":\"string\"}}}",
+              "fe_metadata": "{\n    \"amount\": 0,\n    \"couponCode\": \"\",\n    \"discountPercent\": 0,\n    \"finalAmount\": 0,\n    \"error\": \"\"\n}"
+            },
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          },
+          "output": {
+            "queryParams": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"number\"},\"coupon\":{\"type\":\"string\"}},\"required\":[\"amount\"]}",
+              "fe_metadata": "[{\"parameterName\":\"amount\",\"type\":\"number\",\"repeating\":\"false\",\"required\":\"true\"},{\"parameterName\":\"coupon\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\"}]"
+            },
+            "headers": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+            }
+          }
+        },
+        "settings": {
+          "Method": "GET",
+          "reqType": "application/json",
+          "Path": "/checkout/price",
+          "OutputValidation": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-general/src/app/General/activity/gocode",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTkiLCJ0YWciOiIzLjYuMTktYjg1OCIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

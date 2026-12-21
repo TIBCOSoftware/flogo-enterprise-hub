@@ -1,0 +1,431 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "GetOrder",
+    "description": "GET /orders/{id}: calls getOrder of the Order SOAP service and answers the order as JSON, 400 for an invalid order id, 404 for an unknown order, or 502 when the service fails.",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "InvokeGetOrder",
+        "type": "label",
+        "label": "StartActivity to InvokeGetOrder"
+      },
+      {
+        "id": 2,
+        "from": "InvokeGetOrder",
+        "to": "LogOrderFound",
+        "type": "label",
+        "label": "InvokeGetOrder to LogOrderFound"
+      },
+      {
+        "id": 3,
+        "from": "LogOrderFound",
+        "to": "ReturnOrder",
+        "type": "label",
+        "label": "LogOrderFound to ReturnOrder"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "id": "InvokeGetOrder",
+        "name": "InvokeGetOrder",
+        "description": "SOAP Client. Calls getOrder on the SOAP order service.",
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/soapclient",
+          "settings": {
+            "wsdlSource": "WSDL File",
+            "wsdlUrl": "",
+            "wsdlFile": {
+              "filename": "OrderService.wsdl",
+              "content": "data:application/octet-stream;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCEtLSBPcmRlciBTZXJ2aWNlOiBsb29rIHVwIGFuIG9yZGVyIGJ5IGl0cyBpZC4gRG9jdW1lbnQvbGl0ZXJhbCwgU09BUCAxLjEgb3ZlciBIVFRQLgogICAgIEFuIGlkIHRoYXQgaXMgbm90IG9mIHRoZSBmb3JtIE9SRC1OTk5OIGdldHMgdGhlIGRlY2xhcmVkIEludmFsaWRPcmRlcklkIGZhdWx0OwogICAgIGFuIHVua25vd24gaWQgZ2V0cyB0aGUgZGVjbGFyZWQgT3JkZXJOb3RGb3VuZCBmYXVsdC4gLS0+Cjx3c2RsOmRlZmluaXRpb25zIG5hbWU9Ik9yZGVyU2VydmljZSIKICAgIHRhcmdldE5hbWVzcGFjZT0iaHR0cDovL2V4YW1wbGUuY29tL29yZGVycyIKICAgIHhtbG5zOndzZGw9Imh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzZGwvIgogICAgeG1sbnM6c29hcD0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3NkbC9zb2FwLyIKICAgIHhtbG5zOnhzZD0iaHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEiCiAgICB4bWxuczp0bnM9Imh0dHA6Ly9leGFtcGxlLmNvbS9vcmRlcnMiPgoKICA8d3NkbDp0eXBlcz4KICAgIDx4c2Q6c2NoZW1hIHRhcmdldE5hbWVzcGFjZT0iaHR0cDovL2V4YW1wbGUuY29tL29yZGVycyIgZWxlbWVudEZvcm1EZWZhdWx0PSJxdWFsaWZpZWQiPgoKICAgICAgPHhzZDpzaW1wbGVUeXBlIG5hbWU9Ik9yZGVyU3RhdHVzIj4KICAgICAgICA8eHNkOnJlc3RyaWN0aW9uIGJhc2U9InhzZDpzdHJpbmciPgogICAgICAgICAgPHhzZDplbnVtZXJhdGlvbiB2YWx1ZT0iTkVXIi8+CiAgICAgICAgICA8eHNkOmVudW1lcmF0aW9uIHZhbHVlPSJQQUlEIi8+CiAgICAgICAgICA8eHNkOmVudW1lcmF0aW9uIHZhbHVlPSJTSElQUEVEIi8+CiAgICAgICAgICA8eHNkOmVudW1lcmF0aW9uIHZhbHVlPSJERUxJVkVSRUQiLz4KICAgICAgICAgIDx4c2Q6ZW51bWVyYXRpb24gdmFsdWU9IkNBTkNFTExFRCIvPgogICAgICAgIDwveHNkOnJlc3RyaWN0aW9uPgogICAgICA8L3hzZDpzaW1wbGVUeXBlPgoKICAgICAgPHhzZDpjb21wbGV4VHlwZSBuYW1lPSJPcmRlckl0ZW0iPgogICAgICAgIDx4c2Q6c2VxdWVuY2U+CiAgICAgICAgICA8eHNkOmVsZW1lbnQgbmFtZT0ic2t1IiB0eXBlPSJ4c2Q6c3RyaW5nIi8+CiAgICAgICAgICA8eHNkOmVsZW1lbnQgbmFtZT0iZGVzY3JpcHRpb24iIHR5cGU9InhzZDpzdHJpbmciLz4KICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJxdWFudGl0eSIgdHlwZT0ieHNkOmludCIvPgogICAgICAgICAgPHhzZDplbGVtZW50IG5hbWU9InVuaXRQcmljZSIgdHlwZT0ieHNkOmRlY2ltYWwiLz4KICAgICAgICA8L3hzZDpzZXF1ZW5jZT4KICAgICAgPC94c2Q6Y29tcGxleFR5cGU+CgogICAgICA8eHNkOmNvbXBsZXhUeXBlIG5hbWU9Ik9yZGVyIj4KICAgICAgICA8eHNkOnNlcXVlbmNlPgogICAgICAgICAgPHhzZDplbGVtZW50IG5hbWU9Im9yZGVySWQiIHR5cGU9InhzZDpzdHJpbmciLz4KICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJjdXN0b21lck5hbWUiIHR5cGU9InhzZDpzdHJpbmciLz4KICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJzdGF0dXMiIHR5cGU9InRuczpPcmRlclN0YXR1cyIvPgogICAgICAgICAgPHhzZDplbGVtZW50IG5hbWU9Im9yZGVyRGF0ZSIgdHlwZT0ieHNkOmRhdGUiLz4KICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJpdGVtIiB0eXBlPSJ0bnM6T3JkZXJJdGVtIiBtYXhPY2N1cnM9InVuYm91bmRlZCIvPgogICAgICAgICAgPHhzZDplbGVtZW50IG5hbWU9InRvdGFsQW1vdW50IiB0eXBlPSJ4c2Q6ZGVjaW1hbCIvPgogICAgICAgICAgPHhzZDplbGVtZW50IG5hbWU9ImN1cnJlbmN5IiB0eXBlPSJ4c2Q6c3RyaW5nIi8+CiAgICAgICAgPC94c2Q6c2VxdWVuY2U+CiAgICAgIDwveHNkOmNvbXBsZXhUeXBlPgoKICAgICAgPHhzZDplbGVtZW50IG5hbWU9ImdldE9yZGVyIj4KICAgICAgICA8eHNkOmNvbXBsZXhUeXBlPgogICAgICAgICAgPHhzZDpzZXF1ZW5jZT4KICAgICAgICAgICAgPHhzZDplbGVtZW50IG5hbWU9Im9yZGVySWQiIHR5cGU9InhzZDpzdHJpbmciLz4KICAgICAgICAgIDwveHNkOnNlcXVlbmNlPgogICAgICAgIDwveHNkOmNvbXBsZXhUeXBlPgogICAgICA8L3hzZDplbGVtZW50PgoKICAgICAgPHhzZDplbGVtZW50IG5hbWU9ImdldE9yZGVyUmVzcG9uc2UiPgogICAgICAgIDx4c2Q6Y29tcGxleFR5cGU+CiAgICAgICAgICA8eHNkOnNlcXVlbmNlPgogICAgICAgICAgICA8eHNkOmVsZW1lbnQgbmFtZT0ib3JkZXIiIHR5cGU9InRuczpPcmRlciIvPgogICAgICAgICAgPC94c2Q6c2VxdWVuY2U+CiAgICAgICAgPC94c2Q6Y29tcGxleFR5cGU+CiAgICAgIDwveHNkOmVsZW1lbnQ+CgogICAgICA8eHNkOmVsZW1lbnQgbmFtZT0iT3JkZXJOb3RGb3VuZCI+CiAgICAgICAgPHhzZDpjb21wbGV4VHlwZT4KICAgICAgICAgIDx4c2Q6c2VxdWVuY2U+CiAgICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJvcmRlcklkIiB0eXBlPSJ4c2Q6c3RyaW5nIi8+CiAgICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJtZXNzYWdlIiB0eXBlPSJ4c2Q6c3RyaW5nIi8+CiAgICAgICAgICA8L3hzZDpzZXF1ZW5jZT4KICAgICAgICA8L3hzZDpjb21wbGV4VHlwZT4KICAgICAgPC94c2Q6ZWxlbWVudD4KCiAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJJbnZhbGlkT3JkZXJJZCI+CiAgICAgICAgPHhzZDpjb21wbGV4VHlwZT4KICAgICAgICAgIDx4c2Q6c2VxdWVuY2U+CiAgICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJvcmRlcklkIiB0eXBlPSJ4c2Q6c3RyaW5nIi8+CiAgICAgICAgICAgIDx4c2Q6ZWxlbWVudCBuYW1lPSJleHBlY3RlZEZvcm1hdCIgdHlwZT0ieHNkOnN0cmluZyIvPgogICAgICAgICAgPC94c2Q6c2VxdWVuY2U+CiAgICAgICAgPC94c2Q6Y29tcGxleFR5cGU+CiAgICAgIDwveHNkOmVsZW1lbnQ+CgogICAgPC94c2Q6c2NoZW1hPgogIDwvd3NkbDp0eXBlcz4KCiAgPHdzZGw6bWVzc2FnZSBuYW1lPSJnZXRPcmRlclJlcXVlc3QiPgogICAgPHdzZGw6cGFydCBuYW1lPSJwYXJhbWV0ZXJzIiBlbGVtZW50PSJ0bnM6Z2V0T3JkZXIiLz4KICA8L3dzZGw6bWVzc2FnZT4KICA8d3NkbDptZXNzYWdlIG5hbWU9ImdldE9yZGVyUmVzcG9uc2UiPgogICAgPHdzZGw6cGFydCBuYW1lPSJwYXJhbWV0ZXJzIiBlbGVtZW50PSJ0bnM6Z2V0T3JkZXJSZXNwb25zZSIvPgogIDwvd3NkbDptZXNzYWdlPgogIDx3c2RsOm1lc3NhZ2UgbmFtZT0iT3JkZXJOb3RGb3VuZEZhdWx0Ij4KICAgIDx3c2RsOnBhcnQgbmFtZT0iZmF1bHQiIGVsZW1lbnQ9InRuczpPcmRlck5vdEZvdW5kIi8+CiAgPC93c2RsOm1lc3NhZ2U+CiAgPHdzZGw6bWVzc2FnZSBuYW1lPSJJbnZhbGlkT3JkZXJJZEZhdWx0Ij4KICAgIDx3c2RsOnBhcnQgbmFtZT0iZmF1bHQiIGVsZW1lbnQ9InRuczpJbnZhbGlkT3JkZXJJZCIvPgogIDwvd3NkbDptZXNzYWdlPgoKICA8d3NkbDpwb3J0VHlwZSBuYW1lPSJPcmRlclNlcnZpY2VQb3J0VHlwZSI+CiAgICA8d3NkbDpvcGVyYXRpb24gbmFtZT0iZ2V0T3JkZXIiPgogICAgICA8d3NkbDpkb2N1bWVudGF0aW9uPlJldHVybnMgdGhlIG9yZGVyIHdpdGggdGhlIGdpdmVuIGlkLCBvciB0aGUgSW52YWxpZE9yZGVySWQgb3IgT3JkZXJOb3RGb3VuZCBmYXVsdC48L3dzZGw6ZG9jdW1lbnRhdGlvbj4KICAgICAgPHdzZGw6aW5wdXQgbWVzc2FnZT0idG5zOmdldE9yZGVyUmVxdWVzdCIvPgogICAgICA8d3NkbDpvdXRwdXQgbWVzc2FnZT0idG5zOmdldE9yZGVyUmVzcG9uc2UiLz4KICAgICAgPHdzZGw6ZmF1bHQgbmFtZT0iSW52YWxpZE9yZGVySWQiIG1lc3NhZ2U9InRuczpJbnZhbGlkT3JkZXJJZEZhdWx0Ii8+CiAgICAgIDx3c2RsOmZhdWx0IG5hbWU9Ik9yZGVyTm90Rm91bmQiIG1lc3NhZ2U9InRuczpPcmRlck5vdEZvdW5kRmF1bHQiLz4KICAgIDwvd3NkbDpvcGVyYXRpb24+CiAgPC93c2RsOnBvcnRUeXBlPgoKICA8d3NkbDpiaW5kaW5nIG5hbWU9Ik9yZGVyU2VydmljZVNvYXBCaW5kaW5nIiB0eXBlPSJ0bnM6T3JkZXJTZXJ2aWNlUG9ydFR5cGUiPgogICAgPHNvYXA6YmluZGluZyBzdHlsZT0iZG9jdW1lbnQiIHRyYW5zcG9ydD0iaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvc29hcC9odHRwIi8+CiAgICA8d3NkbDpvcGVyYXRpb24gbmFtZT0iZ2V0T3JkZXIiPgogICAgICA8c29hcDpvcGVyYXRpb24gc29hcEFjdGlvbj0iaHR0cDovL2V4YW1wbGUuY29tL29yZGVycy9nZXRPcmRlciIgc3R5bGU9ImRvY3VtZW50Ii8+CiAgICAgIDx3c2RsOmlucHV0PgogICAgICAgIDxzb2FwOmJvZHkgdXNlPSJsaXRlcmFsIi8+CiAgICAgIDwvd3NkbDppbnB1dD4KICAgICAgPHdzZGw6b3V0cHV0PgogICAgICAgIDxzb2FwOmJvZHkgdXNlPSJsaXRlcmFsIi8+CiAgICAgIDwvd3NkbDpvdXRwdXQ+CiAgICAgIDx3c2RsOmZhdWx0IG5hbWU9IkludmFsaWRPcmRlcklkIj4KICAgICAgICA8c29hcDpmYXVsdCBuYW1lPSJJbnZhbGlkT3JkZXJJZCIgdXNlPSJsaXRlcmFsIi8+CiAgICAgIDwvd3NkbDpmYXVsdD4KICAgICAgPHdzZGw6ZmF1bHQgbmFtZT0iT3JkZXJOb3RGb3VuZCI+CiAgICAgICAgPHNvYXA6ZmF1bHQgbmFtZT0iT3JkZXJOb3RGb3VuZCIgdXNlPSJsaXRlcmFsIi8+CiAgICAgIDwvd3NkbDpmYXVsdD4KICAgIDwvd3NkbDpvcGVyYXRpb24+CiAgPC93c2RsOmJpbmRpbmc+CgogIDx3c2RsOnNlcnZpY2UgbmFtZT0iT3JkZXJTZXJ2aWNlIj4KICAgIDx3c2RsOnBvcnQgbmFtZT0iT3JkZXJTZXJ2aWNlUG9ydCIgYmluZGluZz0idG5zOk9yZGVyU2VydmljZVNvYXBCaW5kaW5nIj4KICAgICAgPHNvYXA6YWRkcmVzcyBsb2NhdGlvbj0iaHR0cDovL2xvY2FsaG9zdDo5MDkwL29yZGVycyIvPgogICAgPC93c2RsOnBvcnQ+CiAgPC93c2RsOnNlcnZpY2U+Cgo8L3dzZGw6ZGVmaW5pdGlvbnM+Cg=="
+            },
+            "operation": "OrderService:OrderServicePort:getOrder",
+            "endpointURL": "=$property[\"OrderService.EndpointURL\"]",
+            "soapVersion": "1.1",
+            "xmlMode": false,
+            "validateRequest": true,
+            "validateResponse": true,
+            "authorization": false,
+            "authorizationConn": "",
+            "wsSecurity": false,
+            "wssUsernameToken": true,
+            "wssUsername": "",
+            "wssPassword": "",
+            "wssPasswordType": "PasswordText",
+            "wssTimestamp": false,
+            "wssTimestampTTL": 300,
+            "wssTimestampFirst": false,
+            "attachmentStyle": "SwA",
+            "useCertificate": false,
+            "serverCertificate": "",
+            "mutualAuth": false,
+            "clientCertificate": "",
+            "clientKey": "",
+            "disableKeepAlives": false,
+            "timeout": 30,
+            "proxy": "",
+            "maxResponseBodyMB": 10,
+            "maxConnsPerHost": 100
+          },
+          "input": {
+            "soapAction": "",
+            "serviceUrl": "",
+            "requestBody": {
+              "mapping": {
+                "getOrder": {
+                  "orderId": "=$flow.pathParams.id"
+                }
+              }
+            }
+          },
+          "schemas": {
+            "input": {
+              "headers": {
+                "type": "json",
+                "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+                "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+              },
+              "requestHeaders": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}"
+              },
+              "requestBody": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"getOrder\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}},\"required\":[\"orderId\"]}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"getOrder\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"}},\"required\":[\"orderId\"]}}}"
+              },
+              "requestAttachments": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"contentId\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"},\"contentDisposition\":{\"type\":\"string\"},\"headers\":{\"type\":\"object\"},\"binaryContent\":{\"type\":\"string\"},\"textContent\":{\"type\":\"string\"}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"contentId\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"},\"contentDisposition\":{\"type\":\"string\"},\"headers\":{\"type\":\"object\"},\"binaryContent\":{\"type\":\"string\"},\"textContent\":{\"type\":\"string\"}}}}"
+              }
+            },
+            "output": {
+              "response": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"getOrderResponse\":{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"item\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"}}}}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"getOrderResponse\":{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"item\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"}}}}}}}"
+              },
+              "responseHeaders": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}"
+              },
+              "responseAttachments": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"contentId\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"},\"contentDisposition\":{\"type\":\"string\"},\"headers\":{\"type\":\"object\"},\"binaryContent\":{\"type\":\"string\"},\"textContent\":{\"type\":\"string\"},\"contentTransferEncoding\":{\"type\":\"string\"}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"contentId\":{\"type\":\"string\"},\"contentType\":{\"type\":\"string\"},\"contentDisposition\":{\"type\":\"string\"},\"headers\":{\"type\":\"object\"},\"binaryContent\":{\"type\":\"string\"},\"textContent\":{\"type\":\"string\"},\"contentTransferEncoding\":{\"type\":\"string\"}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "LogOrderFound",
+        "name": "LogOrderFound",
+        "description": "Simple Log Message Activity",
+        "activity": {
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=\"GET /orders/\" + $flow.pathParams.id + \": order service answered HTTP \" + coerce.toString($activity[InvokeGetOrder].httpStatus) + \", status \" + $activity[InvokeGetOrder].response.getOrderResponse.order.status",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": ""
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+              }
+            }
+          },
+          "feSchemaMap": {}
+        }
+      },
+      {
+        "id": "ReturnOrder",
+        "name": "ReturnOrder",
+        "description": "Simple Return Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": 200,
+              "data": {
+                "mapping": {
+                  "currency": "=$activity[InvokeGetOrder].response.getOrderResponse.order.currency",
+                  "customerName": "=$activity[InvokeGetOrder].response.getOrderResponse.order.customerName",
+                  "items": "=$activity[InvokeGetOrder].response.getOrderResponse.order.item",
+                  "orderDate": "=$activity[InvokeGetOrder].response.getOrderResponse.order.orderDate",
+                  "orderId": "=$activity[InvokeGetOrder].response.getOrderResponse.order.orderId",
+                  "status": "=$activity[InvokeGetOrder].response.getOrderResponse.order.status",
+                  "totalAmount": "=$activity[InvokeGetOrder].response.getOrderResponse.order.totalAmount"
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MTAwfSwiSW52b2tlR2V0T3JkZXIiOnsieCI6MzAwLCJ5IjoxMDB9LCJMb2dPcmRlckZvdW5kIjp7IngiOjUwMCwieSI6MTAwfSwiUmV0dXJuT3JkZXIiOnsieCI6NzAwLCJ5IjoxMDB9fQ==",
+    "errorHandler": {
+      "tasks": [
+        {
+          "id": "LogLookupFailed",
+          "name": "LogLookupFailed",
+          "description": "Simple Log Message Activity",
+          "activity": {
+            "ref": "github.com/tibco/flogo-general/src/app/General/activity/log",
+            "input": {
+              "Log Level": "WARN",
+              "flowInfo": false,
+              "message": "=\"GET /orders/\" + $flow.pathParams.id + \": \" + $error.message",
+              "logLevel": "",
+              "loggerName": "",
+              "fieldPrefix": ""
+            },
+            "schemas": {
+              "input": {
+                "dynamicLogFields": {
+                  "type": "json",
+                  "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                  "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+                }
+              }
+            },
+            "feSchemaMap": {}
+          }
+        },
+        {
+          "id": "ReturnInvalidOrderId",
+          "name": "ReturnInvalidOrderId",
+          "description": "Simple Return Activity",
+          "activity": {
+            "ref": "github.com/project-flogo/contrib/activity/actreturn",
+            "settings": {
+              "mappings": {
+                "code": 400,
+                "data": {
+                  "mapping": {
+                    "error": {
+                      "code": "InvalidOrderId",
+                      "detail": {
+                        "orderId": "=$error.data.responseFault.detail.InvalidOrderId.orderId",
+                        "expectedFormat": "=$error.data.responseFault.detail.InvalidOrderId.expectedFormat"
+                      },
+                      "faultCode": "=$error.data.responseFault.faultcode",
+                      "reason": "=$error.data.responseFault.faultstring"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "ReturnOrderNotFound",
+          "name": "ReturnOrderNotFound",
+          "description": "Simple Return Activity",
+          "activity": {
+            "ref": "github.com/project-flogo/contrib/activity/actreturn",
+            "settings": {
+              "mappings": {
+                "code": 404,
+                "data": {
+                  "mapping": {
+                    "error": {
+                      "code": "OrderNotFound",
+                      "detail": {
+                        "message": "=$error.data.responseFault.detail.OrderNotFound.message",
+                        "orderId": "=$error.data.responseFault.detail.OrderNotFound.orderId"
+                      },
+                      "faultCode": "=$error.data.responseFault.faultcode",
+                      "reason": "=$error.data.responseFault.faultstring"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "ReturnServiceError",
+          "name": "ReturnServiceError",
+          "description": "Simple Return Activity",
+          "activity": {
+            "ref": "github.com/project-flogo/contrib/activity/actreturn",
+            "settings": {
+              "mappings": {
+                "code": 502,
+                "data": {
+                  "mapping": {
+                    "error": {
+                      "code": "=$error.code",
+                      "reason": "=$error.message"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "links": [
+        {
+          "id": 6,
+          "from": "LogLookupFailed",
+          "to": "ReturnInvalidOrderId",
+          "type": "expression",
+          "label": "LogLookupFailed to ReturnInvalidOrderId",
+          "value": "json.exists($error.data, \"$.responseFault.detail.InvalidOrderId\")"
+        },
+        {
+          "id": 4,
+          "from": "LogLookupFailed",
+          "to": "ReturnOrderNotFound",
+          "type": "expression",
+          "label": "LogLookupFailed to ReturnOrderNotFound",
+          "value": "json.exists($error.data, \"$.responseFault.detail.OrderNotFound\")"
+        },
+        {
+          "id": 5,
+          "from": "LogLookupFailed",
+          "to": "ReturnServiceError",
+          "type": "exprOtherwise",
+          "label": "LogLookupFailed to ReturnServiceError"
+        }
+      ],
+      "fe_metadata": "eyJMb2dMb29rdXBGYWlsZWQiOnsieCI6MTUwLCJ5IjoyNDB9LCJSZXR1cm5PcmRlck5vdEZvdW5kIjp7IngiOjQyMCwieSI6MTgwfSwiUmV0dXJuU2VydmljZUVycm9yIjp7IngiOjQyMCwieSI6MzIwfSwiUmV0dXJuSW52YWxpZE9yZGVySWQiOnsieCI6NDIwLCJ5Ijo0MH19"
+    },
+    "metadata": {
+      "input": [
+        {
+          "name": "pathParams",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"id\":{\"type\":\"string\"}}"
+          }
+        },
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "data",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"number\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"error\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"faultCode\":{\"type\":\"string\"},\"detail\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\":\"object\",\"title\":\"ReceiveHTTPMessage\",\"properties\":{\"pathParams\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[]},\"headers\":{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]},\"requestURI\":{\"type\":\"string\",\"required\":false},\"method\":{\"type\":\"string\",\"required\":false}}}",
+        "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"data\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"number\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"error\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"faultCode\":{\"type\":\"string\"},\"detail\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}}}}},\"required\":[]}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://ReceiveHTTPMessage.fgtrigger",
+        "action": {
+          "input": {
+            "headers": "=$.headers",
+            "pathParams": "=$.pathParams"
+          },
+          "output": {
+            "code": "=$.code",
+            "data": "=$.data"
+          }
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": false,
+          "message": {}
+        },
+        "schemas": {
+          "reply": {
+            "data": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"orderDate\":{\"type\":\"string\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"quantity\":{\"type\":\"number\"},\"unitPrice\":{\"type\":\"number\"}}}},\"totalAmount\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"error\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"faultCode\":{\"type\":\"string\"},\"detail\":{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}}}}}",
+              "fe_metadata": "{\n    \"orderId\": \"\",\n    \"customerName\": \"\",\n    \"status\": \"\",\n    \"orderDate\": \"\",\n    \"items\": [\n        {\n            \"sku\": \"\",\n            \"description\": \"\",\n            \"quantity\": 0,\n            \"unitPrice\": 0\n        }\n    ],\n    \"totalAmount\": 0,\n    \"currency\": \"\",\n    \"error\": {\n        \"code\": \"\",\n        \"reason\": \"\",\n        \"faultCode\": \"\",\n        \"detail\": {\n            \"orderId\": \"\",\n            \"message\": \"\"\n        }\n    }\n}"
+            },
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            }
+          },
+          "output": {
+            "pathParams": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"id\",\"type\":\"string\"}]"
+            },
+            "headers": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"Accept\":{\"type\":\"string\",\"visible\":false},\"Accept-Charset\":{\"type\":\"string\",\"visible\":false},\"Accept-Encoding\":{\"type\":\"string\",\"visible\":false},\"Authorization\":{\"type\":\"string\",\"visible\":false},\"Connection\":{\"type\":\"string\",\"visible\":false},\"Content-Length\":{\"type\":\"string\",\"visible\":false},\"Content-Type\":{\"type\":\"string\",\"visible\":false},\"Cookie\":{\"type\":\"string\",\"visible\":false},\"Pragma\":{\"type\":\"string\",\"visible\":false}},\"required\":[]}",
+              "fe_metadata": "[{\"parameterName\":\"Accept\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Charset\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Accept-Encoding\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Authorization\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Connection\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Length\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Content-Type\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Cookie\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false},{\"parameterName\":\"Pragma\",\"type\":\"string\",\"repeating\":\"false\",\"required\":\"false\",\"visible\":false}]"
+            }
+          }
+        },
+        "settings": {
+          "Method": "GET",
+          "reqType": "application/json",
+          "Path": "/orders/{id}",
+          "OutputValidation": false
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/soapclient",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/json"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTkiLCJ0YWciOiIzLjYuMTktYjg1OCIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}
