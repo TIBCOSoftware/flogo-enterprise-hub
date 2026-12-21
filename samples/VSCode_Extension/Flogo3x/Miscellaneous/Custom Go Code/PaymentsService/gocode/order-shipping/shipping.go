@@ -56,7 +56,7 @@ func QuoteShipping(ctx activity.Context, goCtx context.Context, postalCode strin
 	}
 
 	postalCode = strings.TrimSpace(postalCode)
-	if postalCode == "" || weightKg <= 0 || weightKg > maxWeightKg {
+	if postalCode == "" || math.IsNaN(weightKg) || weightKg <= 0 || weightKg > maxWeightKg {
 		logger.Warnf("[%s] Rejected postal code %q, %g kg", quotedBy, postalCode, weightKg)
 		return Quote{}, fmt.Errorf("a postal code and a weight above 0 and up to %d kg are required", maxWeightKg)
 	}

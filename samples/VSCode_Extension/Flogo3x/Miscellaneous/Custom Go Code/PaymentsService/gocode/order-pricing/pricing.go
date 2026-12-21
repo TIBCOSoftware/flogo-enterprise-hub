@@ -20,7 +20,7 @@ var coupons = map[string]int{
 // ApplyDiscount returns the amount to charge after the coupon's discount, rounded to cents.
 // An empty coupon code gives no discount; an unknown code, or an amount below 0 or above maxAmount, is an error.
 func ApplyDiscount(amount float64, couponCode string) (finalAmount float64, discountPercent int, err error) {
-	if amount < 0 || amount > maxAmount {
+	if math.IsNaN(amount) || amount < 0 || amount > maxAmount {
 		return 0, 0, fmt.Errorf("amount must be from 0 to %d, got %g", maxAmount, amount)
 	}
 	code := strings.ToUpper(strings.TrimSpace(couponCode))

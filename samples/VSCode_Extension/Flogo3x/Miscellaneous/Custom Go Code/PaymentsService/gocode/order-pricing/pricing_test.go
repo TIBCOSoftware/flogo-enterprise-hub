@@ -1,6 +1,9 @@
 package orderpricing
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestApplyDiscount(t *testing.T) {
 	cases := []struct {
@@ -16,6 +19,7 @@ func TestApplyDiscount(t *testing.T) {
 		{50, "BOGUS", 0, 0, true},
 		{-1, "SAVE10", 0, 0, true},
 		{1e308, "SAVE10", 0, 0, true},
+		{math.NaN(), "", 0, 0, true},
 	}
 	for _, c := range cases {
 		got, pct, err := ApplyDiscount(c.amount, c.coupon)

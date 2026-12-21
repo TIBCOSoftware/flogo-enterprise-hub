@@ -3,6 +3,7 @@ package ordershipping
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
 	"os"
 	"testing"
@@ -94,7 +95,7 @@ func TestQuoteShippingRejectsBadInput(t *testing.T) {
 	for _, c := range []struct {
 		postalCode string
 		weightKg   float64
-	}{{"", 1}, {"10115", 0}, {"10115", -1}, {"10115", 1e308}} {
+	}{{"", 1}, {"10115", 0}, {"10115", -1}, {"10115", 1e308}, {"10115", math.NaN()}} {
 		if _, err := QuoteShipping(fakeContext{}, context.Background(), c.postalCode, c.weightKg); err == nil {
 			t.Errorf("%q, %v: want an error", c.postalCode, c.weightKg)
 		}
