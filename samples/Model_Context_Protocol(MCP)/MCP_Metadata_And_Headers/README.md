@@ -48,15 +48,34 @@ The backend additionally requires an **API key** (trigger *Authentication Type =
 | `Backend.MCP_PROTOCOL_VERSION` | gateway | `2026-07-28` | One of `2026-07-28`, `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05` |
 | `Backend.API_KEY` | gateway | `partner-demo-key-2026` | Key sent in the `Authorization` header |
 
+## Prerequisites
+
+- TIBCO Flogo® **2.26.10** or later with the MCP connector **1.0.5** (verified on builds 2.26.10-3892 and 2.26.10-HF1-3943)
+- `curl` for `test.sh`; an MCP-capable client (for example GitHub Copilot in VS Code or Claude Desktop) if you want to try it interactively
+
 ## Run it
 
-1. Open both `.flogo` files in VS Code with the Flogo extension **2.26.10**, or build them with `flogobuild` / the extension's *Build* command.
-2. **Start the backend first, wait until it is listening, then start the gateway.** (Starting two Flogo apps at the same instant on one machine can corrupt the shared local license storage and make both fail to start.)
-3. Run `./test.sh` (needs `curl` only).
+1. Import `ShipmentTrackingMCPServer.flogo` and `PartnerGatewayMCPServer.flogo` into VS Code with the Flogo extension, or build them with `flogobuild` / the extension's *Build* command.
+2. **Start the backend first and wait until it listens on 9110, then start the gateway (9111).** Starting two Flogo apps at the same instant on one machine can corrupt the shared local license storage and make both fail to start.
+3. Run the smoke test from this folder:
 
 ```bash
-./test.sh            # runs all scenarios against localhost:9110 / 9111
+./test.sh            # three gateway calls, backend without key (401), backend with key
 ```
+
+`test.sh` exits non-zero if any scenario fails. Environment overrides: `GW`, `BE`, `KEY`.
+
+To use it from an MCP client, connect to the **gateway** (port 9111), not the backend. For VS Code (`mcp.json`):
+
+```json
+{
+  "servers": {
+    "PartnerGateway": { "type": "http", "url": "http://localhost:9111/mcp" }
+  }
+}
+```
+
+Most MCP clients do not send `_meta` with tool calls, and this demo's gateway needs it (see *Things to know*), so use `test.sh` or `curl` for the metadata scenarios.
 
 Expected for `TRK1001` with `tenant=acme-logistics`:
 
@@ -70,7 +89,17 @@ X-RateLimit-Remaining: 987
 
 Calling the backend directly **without** the key returns `401`.
 
-To try another protocol version without opening the app, override the property at start-up, e.g. `FLOGO_APP_PROPS_ENV=auto Backend.MCP_PROTOCOL_VERSION=2025-06-18 ./PartnerGatewayMCPServer` (set the variable with `env`, since the name contains a dot). An unsupported value stops the app at start-up with the list of allowed versions.
+To try another protocol version or backend URL without opening the app, override the app properties at start-up. Property names contain a dot, so set them with `env`:
+
+```bash
+env FLOGO_APP_PROPS_ENV=auto "Backend.MCP_PROTOCOL_VERSION=2025-06-18" ./PartnerGatewayMCPServer
+```
+
+An unsupported value stops the app at start-up and lists the allowed versions.
+
+### What goes over the wire
+
+Verified with a logging proxy placed between the gateway and the backend (`Backend.ENDPOINT` overridden): with the protocol version set to `2025-06-18`, the gateway sends `initialize` with `protocolVersion: 2025-06-18`, then every later request carries `Mcp-Protocol-Version: 2025-06-18`. The `tools/call` request carries `_meta` `{correlationId, tenant, source: "partner-gateway"}` and the headers `Authorization: Bearer <key>`, `X-Correlation-Id` and `X-Tenant-Id`. The first `initialize` request of a session was observed without the `Authorization` header, followed by an authenticated `initialize` with it; the call succeeds.
 
 ## Things to know
 
@@ -78,6 +107,7 @@ To try another protocol version without opening the app, override the property a
 - **`Authorization` mapped in `httpHeaders`** replaces the value from the activity's Authentication Mode, and is also used for the session handshake.
 - **Response headers must be set before anything is streamed.** If the flow has already sent a log message, an elicitation request or a sampling request to the client, response headers can no longer be sent.
 - **Redirects.** The client refuses to follow a redirect to a different origin, so a header such as `Authorization` is never forwarded to another host.
+- **Typed result.** The tool returns `structuredContent` (with an output schema). The text content of the result is the same JSON serialized as a string, so text-only clients still get the shipment data.
 - **`_meta` is needed by this demo.** The gateway logs and forwards `_meta.correlationId`; a call without `_meta` fails in the `LogIncoming` activity. Production flows should default missing values.
 - **Tracing.** When tracing is enabled the client adds a `traceparent` header automatically.
 
