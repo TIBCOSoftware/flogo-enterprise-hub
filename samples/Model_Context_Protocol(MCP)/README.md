@@ -39,7 +39,12 @@ Samples grouped by **industry vertical**. The **MCP Features Demonstrated** colu
 |---|---|---|---|
 | [Product Catalog Service (Stateless)](./MCP_Stateless_Server/) | Read-only product catalog, horizontally scalable | Tools · **stateless mode** (`statelessServer: true`, no session ID) · `readOnly` hints | None |
 | [E-Commerce Order Insights (Structured Content)](./MCP_Structured_Content_And_Annotations/) | Order-management server returning typed output with routing hints | Tools · **Structured Content** (Tool Output Schema + `structuredContent`) · **content annotations** (audience / priority) | None |
-| [Partner Shipment Tracking (Metadata & Headers)](./MCP_Metadata_And_Headers/) | Partner gateway calling an API-key-protected tracking backend | **Protocol version** setting · **`_meta`** (client send, server read) · **custom HTTP request/response headers** · API-key `Authorization` header (requires Flogo 2.26.10) | API Key |
+
+### Logistics & Supply Chain
+
+| Sample | Business Scenario | MCP Features Demonstrated | Auth |
+|---|---|---|---|
+| [Partner Shipment Tracking (Metadata & Headers)](./MCP_Metadata_And_Headers/) | Partner shipment-tracking gateway calling an API-key-protected backend | **Protocol version** setting · **`_meta`** (client send, server read) · **custom HTTP request/response headers** · API-key `Authorization` header | API Key |
 
 ### IT Operations
 
@@ -81,6 +86,7 @@ New to MCP in Flogo? This path walks from the foundations to advanced capabiliti
   - Smart Incident Response Assistant — **2.26.3+**
   - Patient Records with Scoped Access (JWT), E-Commerce Order Insights, and Enterprise MCP Gateway — **2.26.5+**
   - Patient Records with OAuth 2.0 — **2.26.6+**
+  - Partner Shipment Tracking (Metadata & Headers) — **2.26.10+** (MCP connector 1.0.5)
   - See the [MCP Connector documentation](https://docs.tibco.com/pub/flogo/latest/doc/html/Default.htm#connectors/mcp/mcp-overview.htm) for details.
 - **AI Agent client** for testing: [Claude Desktop](https://claude.ai/download), GitHub Copilot in VS Code, or any MCP-compatible client.
 - **TLS certificates** — required only for the Auth sample.

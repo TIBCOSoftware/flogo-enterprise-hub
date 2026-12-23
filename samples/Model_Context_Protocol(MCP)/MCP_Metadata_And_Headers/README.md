@@ -4,8 +4,6 @@
 
 A logistics company exposes a **partner gateway** that lets customers track shipments. The gateway does not hold the data itself: it calls an internal **shipment-tracking backend** over MCP. This sample shows how the two Flogo apps pass **request metadata (`_meta`)** and **HTTP headers** along that call.
 
-> **Requires Flogo 2.26.10 and the MCP connector 1.0.5.** These features do not exist in earlier connector versions.
-
 ```
  Partner / AI client                Gateway (port 9111)                    Backend (port 9110)
  ───────────────────   tools/call   ┌────────────────────────┐   tools/call   ┌──────────────────────┐
@@ -40,23 +38,15 @@ The backend additionally requires an **API key** (trigger *Authentication Type =
 
 ### App properties
 
+The two API keys are password-type properties (use the eye icon in the app properties to check what you typed). Both must hold the same value.
+
 | Property | App | Default | Purpose |
 |---|---|---|---|
 | `MCPServer.PORT` / `FlogoMcpServer.PORT` | backend / gateway | 9110 / 9111 | Listen port |
-| `MCPServer.AUTH_TYPE`, `MCPServer.API_KEY` | backend | `API Key`, `partner-demo-key-2026` | **Demo key only.** Password-type property; replace it with your own key |
+| `MCPServer.AUTH_TYPE`, `MCPServer.API_KEY` | backend | `API Key`, `partner-demo-key-2026` | **Demo key only** — replace it with your own key |
 | `Backend.ENDPOINT` | gateway | `http://localhost:9110/mcp` | Backend MCP URL |
 | `Backend.MCP_PROTOCOL_VERSION` | gateway | `2026-07-28` | One of `2026-07-28`, `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05` |
-| `Backend.API_KEY` | gateway | `partner-demo-key-2026` | Password-type property. Key used by the Static Token auth mode and sent in the `Authorization` header. Must match the backend's `MCPServer.API_KEY` |
-
-## Design time vs. runtime
-
-The MCP Client activity needs a **valid connection while you design**: the studio connects to the backend to list its tools and load the tool's input arguments and output schema (the `toolArguments` and `result` schemas on `CallBackend`). Because the backend requires an API key, the activity is set to Authentication Mode **Static Token** with the token bound to `Backend.API_KEY`, so the designer can authenticate against a running `ShipmentTrackingMCPServer`.
-
-At runtime the flow additionally maps `Authorization: Bearer <Backend.API_KEY>` in the `httpHeaders` input. A mapped `Authorization` header takes precedence over the Authentication Mode, so here both carry the same key; the mapping shows how a per-call header is supplied from the flow (for example to use a different credential per tenant).
-
-To redesign the gateway: start the backend first, check that the app properties `Backend.ENDPOINT` and `Backend.API_KEY` point at it with the right key, then reload the tool in the `CallBackend` activity.
-
-**API keys are password-type app properties.** `MCPServer.API_KEY` (backend) and `Backend.API_KEY` (gateway) are shown as password fields in the app properties; type your own key there (use the eye icon to check what you entered). Both must hold the same value.
+| `Backend.API_KEY` | gateway | `partner-demo-key-2026` | Used by the Static Token auth mode and sent in the `Authorization` header |
 
 ## Prerequisites
 
@@ -66,7 +56,7 @@ To redesign the gateway: start the backend first, check that the app properties 
 ## Run it
 
 1. Import `ShipmentTrackingMCPServer.flogo` and `PartnerGatewayMCPServer.flogo` into VS Code with the Flogo extension, or build them with `flogobuild` / the extension's *Build* command.
-2. **Start the backend first and wait until it listens on 9110, then start the gateway (9111).** Starting two Flogo apps at the same instant on one machine can corrupt the shared local license storage and make both fail to start.
+2. **Start the backend first and wait until it listens on 9110, then start the gateway (9111).**
 3. Run the smoke test from this folder:
 
 ```bash
@@ -85,7 +75,7 @@ To use it from an MCP client, connect to the **gateway** (port 9111), not the ba
 }
 ```
 
-Most MCP clients do not send `_meta` with tool calls, and this demo's gateway needs it (see *Things to know*), so use `test.sh` or `curl` for the metadata scenarios.
+This demo's gateway needs `_meta` on the call (see *Things to know*), so use `test.sh` or `curl` for the metadata scenarios.
 
 Expected for `TRK1001` with `tenant=acme-logistics`:
 
@@ -99,7 +89,7 @@ X-RateLimit-Remaining: 987
 
 Calling the backend directly **without** the key returns `401`.
 
-To try another protocol version or backend URL without opening the app, override the app properties at start-up. Property names contain a dot, so set them with `env`:
+To try another protocol version or backend URL with a built executable, override the app properties at start-up. Property names contain a dot, so set them with `env`:
 
 ```bash
 env FLOGO_APP_PROPS_ENV=auto "Backend.MCP_PROTOCOL_VERSION=2025-06-18" ./PartnerGatewayMCPServer
@@ -107,9 +97,13 @@ env FLOGO_APP_PROPS_ENV=auto "Backend.MCP_PROTOCOL_VERSION=2025-06-18" ./Partner
 
 An unsupported value stops the app at start-up and lists the allowed versions.
 
-### What goes over the wire
+## Design time vs. runtime
 
-Verified with a logging proxy placed between the gateway and the backend (`Backend.ENDPOINT` overridden): with the protocol version set to `2025-06-18`, the gateway sends `initialize` with `protocolVersion: 2025-06-18`, then every later request carries `Mcp-Protocol-Version: 2025-06-18`. The `tools/call` request carries `_meta` `{correlationId, tenant, source: "partner-gateway"}` and the headers `Authorization: Bearer <key>`, `X-Correlation-Id` and `X-Tenant-Id`. (This check was done with the activity's Authentication Mode set to None, before Static Token was added for design time.)
+The MCP Client activity needs a **valid connection while you design**: the studio connects to the backend to list its tools and load the tool's input arguments and output schema (the `toolArguments` and `result` schemas on `CallBackend`). Because the backend requires an API key, the activity is set to Authentication Mode **Static Token** with the token bound to `Backend.API_KEY`, so the designer can authenticate against a running `ShipmentTrackingMCPServer`.
+
+At runtime the flow additionally maps `Authorization: Bearer <Backend.API_KEY>` in the `httpHeaders` input. A mapped `Authorization` header takes precedence over the Authentication Mode, so here both carry the same key; the mapping shows how a per-call header is supplied from the flow (for example to use a different credential per tenant).
+
+To redesign the gateway: start the backend first, check that the app properties `Backend.ENDPOINT` and `Backend.API_KEY` point at it with the right key, then reload the tool in the `CallBackend` activity.
 
 ## Things to know
 
