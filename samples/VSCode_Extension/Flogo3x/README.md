@@ -6,6 +6,14 @@ Each sample mirrors the path of its 2.x counterpart under [`../Flogo2x/`](../Flo
 
 ---
 
+## Shared Library (Flogo 3 only)
+
+| Sample | Description |
+|--------|-------------|
+| [Retail Order Hub](./Shared-Library/Retail-Order-Hub/) | Online-store order logic written once in a shared library (`.fglib`) and exposed twice: as a REST API configured from the library's API spec, and as MCP tools for AI assistants. PostgreSQL-backed; shows library flows, connection, spec and properties, branching, error handling, conditional array items and unit tests |
+
+---
+
 ## API Development
 
 | Sample | Protocol | Description |

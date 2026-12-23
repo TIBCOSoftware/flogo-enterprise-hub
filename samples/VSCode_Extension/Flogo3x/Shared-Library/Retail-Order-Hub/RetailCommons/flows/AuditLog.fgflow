@@ -1,0 +1,215 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "AuditLog",
+    "description": "Writes one audit row: which order, what happened, and which channel (REST or MCP) was used",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "WriteAudit",
+        "type": "label",
+        "label": "StartActivity to WriteAudit"
+      },
+      {
+        "id": 2,
+        "from": "WriteAudit",
+        "to": "LogAudit",
+        "type": "label",
+        "label": "WriteAudit to LogAudit"
+      },
+      {
+        "id": 3,
+        "from": "LogAudit",
+        "to": "Return",
+        "type": "label",
+        "label": "LogAudit to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://RetailDB.fgconn",
+            "QueryName": "",
+            "Schema": "public",
+            "Query": "INSERT INTO order_audit (order_id, event, channel, details) VALUES (NULLIF(CAST(?orderId AS int), 0), ?event, ?channel, ?details) RETURNING audit_id;",
+            "manualmode": false,
+            "fetchMetadata": false,
+            "Fields": [
+              {
+                "FieldName": "orderId",
+                "Type": "INTEGER",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "event",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "channel",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "details",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "audit_id",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              }
+            ],
+            "RuntimeQuery": "",
+            "State": "3953f982-5ab6-4950-aaee-54bc442b9af5INSERT INTO order_audit (order_id, event, channel, details) VALUES (NULLIF(CAST(?orderId AS int), 0), ?event, ?channel, ?details) RETURNING audit_id;",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "orderId": "=$flow.orderId",
+                  "event": "=$flow.event",
+                  "channel": "=$flow.channel",
+                  "details": "=$flow.details"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "settings": {},
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"event\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"details\": {\"type\": \"string\"}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"event\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"details\": {\"type\": \"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"audit_id\": {\"type\": \"integer\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"audit_id\": {\"type\": \"integer\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "WriteAudit",
+        "name": "WriteAudit",
+        "description": "Insert the audit row and return its id"
+      },
+      {
+        "activity": {
+          "input": {
+            "Log Level": "INFO",
+            "flowInfo": false,
+            "message": "=string.concat(\"AUDIT \", $flow.event, \" order=\", coerce.toString($flow.orderId), \" channel=\", $flow.channel, \" \", $flow.details)",
+            "logLevel": "",
+            "loggerName": "",
+            "fieldPrefix": "",
+            "dynamicLogFields": {}
+          },
+          "schemas": {
+            "input": {
+              "dynamicLogFields": {
+                "type": "json",
+                "value": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"fields\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"name\": {\n            \"type\": \"string\"\n          },\n          \"value\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"name\",\n          \"value\"\n        ]\n      }\n    }\n  }\n}",
+                "fe_metadata": "{\n  \"$schema\": \"http://json-schema.org/draft-04/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"fields\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"name\": {\n            \"type\": \"string\"\n          },\n          \"value\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"name\",\n          \"value\"\n        ]\n      }\n    }\n  }\n}"
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/log"
+        },
+        "id": "LogAudit",
+        "name": "LogAudit",
+        "description": "Print the audit event to the app log"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "auditId": "=$activity[WriteAudit].Output.records[0].audit_id"
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Return the new audit id"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo0NX0sIldyaXRlQXVkaXQiOnsieCI6MjUwLCJ5Ijo0NX0sIkxvZ0F1ZGl0Ijp7IngiOjQ1MCwieSI6NDV9LCJSZXR1cm4iOnsieCI6NjUwLCJ5Ijo0NX19",
+    "metadata": {
+      "input": [
+        {
+          "name": "orderId",
+          "type": "integer"
+        },
+        {
+          "name": "event",
+          "type": "string"
+        },
+        {
+          "name": "channel",
+          "type": "string"
+        },
+        {
+          "name": "details",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "auditId",
+          "type": "integer"
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"event\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"details\": {\"type\": \"string\"}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"auditId\": {\"type\": \"integer\"}}}"
+      }
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1wb3N0Z3Jlcy9zcmMvYXBwL1Bvc3RncmVTUUwiLCJpZCI6IlBvc3RncmVTUUwiLCJ2ZXJzaW9uIjoiMy43LjIiLCJ0YWciOiIzLjcuMi1iMjQiLCJuYW1lIjoiVElCQ08gRmxvZ28gY29ubmVjdG9yIGZvciBQb3N0Z3JlU1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL1Bvc3RncmVTUUwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vZmxvZ28tZ2VuZXJhbC9zcmMvYXBwL0dlbmVyYWwiLCJpZCI6IkdlbmVyYWwiLCJ2ZXJzaW9uIjoiMy42LjE4IiwidGFnIjoiMy42LjE4LWI1OTIiLCJuYW1lIjoiVElCQ08gRmxvZ28gQ29ubmVjdG9yIGZvciBHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

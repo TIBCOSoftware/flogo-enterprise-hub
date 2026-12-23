@@ -96,7 +96,7 @@ Expose enterprise business data and operations as AI-accessible tools with **Flo
 
 | Category | Description |
 |----------|-------------|
-| [Flogo Core & Connector Samples](./VSCode_Extension/) | API development (REST, gRPC, GraphQL, and SOAP in Flogo 3), enterprise connectors, flow design concepts, mapping, custom Go code (Flogo 3), and unit testing |
+| [Flogo Core & Connector Samples](./VSCode_Extension/) | API development (REST, gRPC, GraphQL, and SOAP in Flogo 3), enterprise connectors, flow design concepts, mapping, custom Go code (Flogo 3), shared libraries (Flogo 3), and unit testing |
 | [TIBCO Control Plane](./Tibco_Control_Plane/) | Custom Docker image deployment and TLS ingress configuration for TIBCO Platform |
 | [DockerFiles](./DockerFiles/) | Dockerfile examples for multiple Linux distributions and supplemental connector types (EMS, IBM MQ, Oracle, SAP) |
 

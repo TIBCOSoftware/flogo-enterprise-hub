@@ -1,0 +1,435 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "GetOrder",
+    "description": "Looks up one order with its items (&quot;Where is my order?&quot;)",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "FindOrder",
+        "type": "label",
+        "label": "StartActivity to FindOrder"
+      },
+      {
+        "id": 2,
+        "from": "FindOrder",
+        "to": "FindItems",
+        "type": "expression",
+        "label": "FindOrder to FindItems",
+        "value": "array.count($activity[FindOrder].Output.records) > 0"
+      },
+      {
+        "id": 3,
+        "from": "FindItems",
+        "to": "ReturnOrder",
+        "type": "label",
+        "label": "FindItems to ReturnOrder"
+      },
+      {
+        "id": 4,
+        "from": "FindOrder",
+        "to": "NotFound",
+        "type": "expression",
+        "label": "FindOrder to NotFound",
+        "value": "array.count($activity[FindOrder].Output.records) == 0"
+      },
+      {
+        "id": 5,
+        "from": "NotFound",
+        "to": "ReturnNotFound",
+        "type": "label",
+        "label": "NotFound to ReturnNotFound"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://RetailDB.fgconn",
+            "QueryName": "",
+            "Schema": "public",
+            "Query": "SELECT o.order_id, o.customer_id, c.display_name AS customer_name, o.status, CAST(o.subtotal AS float8) AS subtotal, CAST(o.tax AS float8) AS tax, CAST(o.shipping AS float8) AS shipping, CAST(o.total AS float8) AS total, o.currency, o.channel, to_char(o.created_at, 'YYYY-MM-DD HH24:MI') AS created_at FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE o.order_id = CAST(?orderId AS int);",
+            "manualmode": false,
+            "fetchMetadata": false,
+            "Fields": [
+              {
+                "FieldName": "orderId",
+                "Type": "INTEGER",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "customer_id",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "customer_name",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "status",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "subtotal",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "tax",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "shipping",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "total",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "currency",
+                "Type": "CHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "channel",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "created_at",
+                "Type": "LONGVARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              }
+            ],
+            "RuntimeQuery": "",
+            "State": "88c7b57e-92d3-44a4-8d39-0d3887eea6cbSELECT o.order_id, o.customer_id, c.display_name AS customer_name, o.status, CAST(o.subtotal AS float8) AS subtotal, CAST(o.tax AS float8) AS tax, CAST(o.shipping AS float8) AS shipping, CAST(o.total AS float8) AS total, o.currency, o.channel, to_char(o.created_at, 'YYYY-MM-DD HH24:MI') AS created_at FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE o.order_id = CAST(?orderId AS int);",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "orderId": "=$flow.orderId"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "settings": {},
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"integer\"}, \"customer_id\": {\"type\": \"string\"}, \"customer_name\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\"}, \"subtotal\": {\"type\": \"number\"}, \"tax\": {\"type\": \"number\"}, \"shipping\": {\"type\": \"number\"}, \"total\": {\"type\": \"number\"}, \"currency\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"created_at\": {\"type\": \"string\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"integer\"}, \"customer_id\": {\"type\": \"string\"}, \"customer_name\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\"}, \"subtotal\": {\"type\": \"number\"}, \"tax\": {\"type\": \"number\"}, \"shipping\": {\"type\": \"number\"}, \"total\": {\"type\": \"number\"}, \"currency\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"created_at\": {\"type\": \"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 2,
+            "interval": 500
+          }
+        },
+        "id": "FindOrder",
+        "name": "FindOrder",
+        "description": "Read the order header and customer name"
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://RetailDB.fgconn",
+            "QueryName": "",
+            "Schema": "public",
+            "Query": "SELECT i.line_no, i.sku, p.name, i.quantity, CAST(i.unit_price AS float8) AS unit_price, CAST(i.line_total AS float8) AS line_total FROM order_items i JOIN products p ON p.sku = i.sku WHERE i.order_id = CAST(?orderId AS int) ORDER BY i.line_no;",
+            "manualmode": false,
+            "fetchMetadata": false,
+            "Fields": [
+              {
+                "FieldName": "orderId",
+                "Type": "INTEGER",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "line_no",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "sku",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "name",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "quantity",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "unit_price",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "line_total",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              }
+            ],
+            "RuntimeQuery": "",
+            "State": "e744e352-f8c7-4122-9cdf-f88eb69ccba3SELECT i.line_no, i.sku, p.name, i.quantity, CAST(i.unit_price AS float8) AS unit_price, CAST(i.line_total AS float8) AS line_total FROM order_items i JOIN products p ON p.sku = i.sku WHERE i.order_id = CAST(?orderId AS int) ORDER BY i.line_no;",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "orderId": "=$flow.orderId"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "settings": {},
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"line_no\": {\"type\": \"integer\"}, \"sku\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}, \"unit_price\": {\"type\": \"number\"}, \"line_total\": {\"type\": \"number\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"line_no\": {\"type\": \"integer\"}, \"sku\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}, \"unit_price\": {\"type\": \"number\"}, \"line_total\": {\"type\": \"number\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "FindItems",
+        "name": "FindItems",
+        "description": "Read the order lines"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "status": 200,
+              "order": {
+                "mapping": {
+                  "orderId": "=$activity[FindOrder].Output.records[0].order_id",
+                  "customerId": "=$activity[FindOrder].Output.records[0].customer_id",
+                  "customerName": "=$activity[FindOrder].Output.records[0].customer_name",
+                  "status": "=$activity[FindOrder].Output.records[0].status",
+                  "channel": "=$activity[FindOrder].Output.records[0].channel",
+                  "currency": "=$activity[FindOrder].Output.records[0].currency",
+                  "createdAt": "=$activity[FindOrder].Output.records[0].created_at",
+                  "subtotal": "=$activity[FindOrder].Output.records[0].subtotal",
+                  "tax": "=$activity[FindOrder].Output.records[0].tax",
+                  "shipping": "=$activity[FindOrder].Output.records[0].shipping",
+                  "total": "=$activity[FindOrder].Output.records[0].total",
+                  "lines": {
+                    "@foreach($activity[FindItems].Output.records,item)": {
+                      "lineNo": "=$loop[item].line_no",
+                      "sku": "=$loop[item].sku",
+                      "name": "=$loop[item].name",
+                      "quantity": "=$loop[item].quantity",
+                      "unitPrice": "=$loop[item].unit_price",
+                      "lineTotal": "=$loop[item].line_total"
+                    }
+                  }
+                }
+              },
+              "error": {
+                "mapping": {}
+              }
+            }
+          }
+        },
+        "id": "ReturnOrder",
+        "name": "ReturnOrder",
+        "description": "Return 200 and the order"
+      },
+      {
+        "activity": {
+          "input": {
+            "httpStatus": 404,
+            "code": "ORDER_NOT_FOUND",
+            "message": "=string.concat(\"Order \", coerce.toString($flow.orderId), \" was not found.\")"
+          },
+          "settings": {
+            "flowURI": "res://flow:BuildErrorResponse.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"httpStatus\": {\"type\": \"integer\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"httpStatus\": {\"type\": \"integer\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "NotFound",
+        "name": "NotFound",
+        "description": "Build a 404 error"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "status": "=$activity[NotFound].status",
+              "error": "=$activity[NotFound].error",
+              "order": {
+                "mapping": {}
+              }
+            }
+          }
+        },
+        "id": "ReturnNotFound",
+        "name": "ReturnNotFound",
+        "description": "Return 404"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6NTl9LCJGaW5kT3JkZXIiOnsieCI6MzUwLCJ5Ijo1MH0sIkZpbmRJdGVtcyI6eyJ4Ijo2MDAsInkiOjUwfSwiUmV0dXJuT3JkZXIiOnsieCI6ODUwLCJ5Ijo1MH0sIk5vdEZvdW5kIjp7IngiOjYwMCwieSI6MjAwfSwiUmV0dXJuTm90Rm91bmQiOnsieCI6ODUwLCJ5IjoyMDB9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "orderId",
+          "type": "integer"
+        }
+      ],
+      "output": [
+        {
+          "name": "status",
+          "type": "integer"
+        },
+        {
+          "name": "order",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"orderId\":{\"type\":\"integer\"},\"customerId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"channel\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\"},\"lines\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"lineNo\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"charges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"label\":{\"type\":\"string\"},\"amount\":{\"type\":\"number\"}}}},\"subtotal\":{\"type\":\"number\"},\"tax\":{\"type\":\"number\"},\"shipping\":{\"type\":\"number\"},\"total\":{\"type\":\"number\"},\"freeShipping\":{\"type\":\"boolean\"}}"
+          }
+        },
+        {
+          "name": "error",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"errorId\":{\"type\":\"string\"},\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"},\"details\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}},\"timestamp\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"integer\"}, \"order\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"customerId\": {\"type\": \"string\"}, \"customerName\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"currency\": {\"type\": \"string\"}, \"createdAt\": {\"type\": \"string\"}, \"lines\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"lineNo\": {\"type\": \"integer\"}, \"sku\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}, \"unitPrice\": {\"type\": \"number\"}, \"lineTotal\": {\"type\": \"number\"}}}}, \"charges\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"amount\": {\"type\": \"number\"}}}}, \"subtotal\": {\"type\": \"number\"}, \"tax\": {\"type\": \"number\"}, \"shipping\": {\"type\": \"number\"}, \"total\": {\"type\": \"number\"}, \"freeShipping\": {\"type\": \"boolean\"}}}, \"error\": {\"type\": \"object\", \"properties\": {\"errorId\": {\"type\": \"string\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}, \"timestamp\": {\"type\": \"string\"}}}}}"
+      }
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/flow/activity/subflow",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1wb3N0Z3Jlcy9zcmMvYXBwL1Bvc3RncmVTUUwiLCJpZCI6IlBvc3RncmVTUUwiLCJ2ZXJzaW9uIjoiMy43LjIiLCJ0YWciOiIzLjcuMi1iMjQiLCJuYW1lIjoiVElCQ08gRmxvZ28gY29ubmVjdG9yIGZvciBQb3N0Z3JlU1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL1Bvc3RncmVTUUwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vZmxvZ28tZ2VuZXJhbC9zcmMvYXBwL0dlbmVyYWwiLCJpZCI6IkdlbmVyYWwiLCJ2ZXJzaW9uIjoiMy42LjE4IiwidGFnIjoiMy42LjE4LWI1OTIiLCJuYW1lIjoiVElCQ08gRmxvZ28gQ29ubmVjdG9yIGZvciBHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

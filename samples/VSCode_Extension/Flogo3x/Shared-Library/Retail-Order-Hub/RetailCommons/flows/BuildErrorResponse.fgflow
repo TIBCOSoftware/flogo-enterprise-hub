@@ -1,0 +1,103 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "BuildErrorResponse",
+    "description": "Builds the standard error body {errorId, code, message, details[], timestamp} and its HTTP status",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "Return",
+        "type": "label",
+        "label": "StartActivity to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "status": "=$flow.httpStatus",
+              "error": {
+                "mapping": {
+                  "errorId": "=utils.uuid()",
+                  "code": "=$flow.code",
+                  "message": "=$flow.message",
+                  "details": "=$flow.details",
+                  "timestamp": "=coerce.toString(datetime.now())"
+                }
+              }
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Return status and error body"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo0NX0sIlJldHVybiI6eyJ4IjoyNTAsInkiOjQ1fX0=",
+    "metadata": {
+      "input": [
+        {
+          "name": "httpStatus",
+          "type": "integer"
+        },
+        {
+          "name": "code",
+          "type": "string"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        },
+        {
+          "name": "details",
+          "type": "array",
+          "schema": {
+            "type": "json",
+            "value": "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}"
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "status",
+          "type": "integer"
+        },
+        {
+          "name": "error",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"errorId\":{\"type\":\"string\"},\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"},\"details\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}},\"timestamp\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"httpStatus\": {\"type\": \"integer\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"integer\"}, \"error\": {\"type\": \"object\", \"properties\": {\"errorId\": {\"type\": \"string\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}, \"timestamp\": {\"type\": \"string\"}}}}}"
+      }
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/utils",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/datetime"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5MiIsIm5hbWUiOiJUSUJDTyBGbG9nbyBDb25uZWN0b3IgZm9yIEdlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+}

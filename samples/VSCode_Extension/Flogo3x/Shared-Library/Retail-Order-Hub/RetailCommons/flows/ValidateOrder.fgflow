@@ -1,0 +1,352 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "ValidateOrder",
+    "description": "Checks the customer, products, quantities and stock, then prices the items from the catalog",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "CheckRules",
+        "type": "label",
+        "label": "StartActivity to CheckRules"
+      },
+      {
+        "id": 2,
+        "from": "CheckRules",
+        "to": "PriceItems",
+        "type": "expression",
+        "label": "CheckRules to PriceItems",
+        "value": "array.count($activity[CheckRules].Output.records) == 0"
+      },
+      {
+        "id": 3,
+        "from": "PriceItems",
+        "to": "ReturnValid",
+        "type": "label",
+        "label": "PriceItems to ReturnValid"
+      },
+      {
+        "id": 4,
+        "from": "CheckRules",
+        "to": "ReturnInvalid",
+        "type": "expression",
+        "label": "CheckRules to ReturnInvalid",
+        "value": "array.count($activity[CheckRules].Output.records) > 0"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://RetailDB.fgconn",
+            "QueryName": "",
+            "Schema": "public",
+            "Query": "SELECT 'CUSTOMER_NOT_FOUND' AS code, 'Customer ' || ?customerId || ' was not found.' AS message WHERE NOT EXISTS (SELECT 1 FROM customers WHERE customer_id = ?customerId) UNION ALL SELECT 'NO_ITEMS', 'The order has no items.' WHERE json_array_length(CAST(?itemsJson AS json)) = 0 UNION ALL SELECT DISTINCT CASE WHEN p.sku IS NULL THEN 'UNKNOWN_PRODUCT' WHEN l.quantity IS NULL OR l.quantity < 1 OR l.quantity > 99 THEN 'INVALID_QUANTITY' ELSE 'OUT_OF_STOCK' END, CASE WHEN p.sku IS NULL THEN 'Product ' || COALESCE(l.sku, '(blank)') || ' does not exist.' WHEN l.quantity IS NULL OR l.quantity < 1 OR l.quantity > 99 THEN 'Quantity for ' || p.name || ' must be between 1 and 99.' ELSE 'Only ' || p.stock || ' x ' || p.name || ' left in stock.' END FROM (SELECT j.sku, j.quantity, SUM(j.quantity) OVER (PARTITION BY j.sku) AS requested FROM json_to_recordset(CAST(?itemsJson AS json)) AS j(sku text, quantity int)) AS l LEFT JOIN products p ON p.sku = l.sku WHERE p.sku IS NULL OR l.quantity IS NULL OR l.quantity < 1 OR l.quantity > 99 OR p.stock < l.requested;",
+            "manualmode": false,
+            "fetchMetadata": false,
+            "Fields": [
+              {
+                "FieldName": "customerId",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "itemsJson",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "code",
+                "Type": "LONGVARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "message",
+                "Type": "LONGVARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              }
+            ],
+            "RuntimeQuery": "",
+            "State": "eab05f4b-18bc-46a8-a9b1-afbca5949f69SELECT 'CUSTOMER_NOT_FOUND' AS code, 'Customer ' || ?customerId || ' was not found.' AS message WHERE NOT EXISTS (SELECT 1 FROM customers WHERE customer_id = ?customerId) UNION ALL SELECT 'NO_ITEMS', 'The order has no items.' WHERE json_array_length(CAST(?itemsJson AS json)) = 0 UNION ALL SELECT DISTINCT CASE WHEN p.sku IS NULL THEN 'UNKNOWN_PRODUCT' WHEN l.quantity IS NULL OR l.quantity < 1 OR l.quantity > 99 THEN 'INVALID_QUANTITY' ELSE 'OUT_OF_STOCK' END, CASE WHEN p.sku IS NULL THEN 'Product ' || COALESCE(l.sku, '(blank)') || ' does not exist.' WHEN l.quantity IS NULL OR l.quantity < 1 OR l.quantity > 99 THEN 'Quantity for ' || p.name || ' must be between 1 and 99.' ELSE 'Only ' || p.stock || ' x ' || p.name || ' left in stock.' END FROM (SELECT j.sku, j.quantity, SUM(j.quantity) OVER (PARTITION BY j.sku) AS requested FROM json_to_recordset(CAST(?itemsJson AS json)) AS j(sku text, quantity int)) AS l LEFT JOIN products p ON p.sku = l.sku WHERE p.sku IS NULL OR l.quantity IS NULL OR l.quantity < 1 OR l.quantity > 99 OR p.stock < l.requested;",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "customerId": "=$flow.customerId",
+                  "itemsJson": "=coerce.toString($flow.items)"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "settings": {},
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"itemsJson\": {\"type\": \"string\"}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"itemsJson\": {\"type\": \"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "CheckRules",
+        "name": "CheckRules",
+        "description": "Business rules in SQL: customer exists, at least one item, product exists, quantity 1-99, enough stock"
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://RetailDB.fgconn",
+            "QueryName": "",
+            "Schema": "public",
+            "Query": "SELECT CAST(e.line_no AS int) AS line_no, p.sku, p.name, CAST(e.item->>'quantity' AS int) AS quantity, CAST(p.unit_price AS float8) AS unit_price, CAST(p.unit_price * CAST(e.item->>'quantity' AS int) AS float8) AS line_total, CAST(SUM(p.unit_price * CAST(e.item->>'quantity' AS int)) OVER () AS float8) AS subtotal FROM json_array_elements(CAST(?itemsJson AS json)) WITH ORDINALITY AS e(item, line_no) JOIN products p ON p.sku = e.item->>'sku' ORDER BY e.line_no;",
+            "manualmode": false,
+            "fetchMetadata": false,
+            "Fields": [
+              {
+                "FieldName": "itemsJson",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "line_no",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "sku",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "name",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "quantity",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "unit_price",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "line_total",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "subtotal",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              }
+            ],
+            "RuntimeQuery": "",
+            "State": "11f572e8-c99f-4dae-b174-0efd1a647f35SELECT CAST(e.line_no AS int) AS line_no, p.sku, p.name, CAST(e.item->>'quantity' AS int) AS quantity, CAST(p.unit_price AS float8) AS unit_price, CAST(p.unit_price * CAST(e.item->>'quantity' AS int) AS float8) AS line_total, CAST(SUM(p.unit_price * CAST(e.item->>'quantity' AS int)) OVER () AS float8) AS subtotal FROM json_array_elements(CAST(?itemsJson AS json)) WITH ORDINALITY AS e(item, line_no) JOIN products p ON p.sku = e.item->>'sku' ORDER BY e.line_no;",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "itemsJson": "=coerce.toString($flow.items)"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "settings": {},
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"itemsJson\": {\"type\": \"string\"}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"itemsJson\": {\"type\": \"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"line_no\": {\"type\": \"integer\"}, \"sku\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}, \"unit_price\": {\"type\": \"number\"}, \"line_total\": {\"type\": \"number\"}, \"subtotal\": {\"type\": \"number\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"line_no\": {\"type\": \"integer\"}, \"sku\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}, \"unit_price\": {\"type\": \"number\"}, \"line_total\": {\"type\": \"number\"}, \"subtotal\": {\"type\": \"number\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "PriceItems",
+        "name": "PriceItems",
+        "description": "Price every line from the product catalog (never trust prices from the caller)"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "valid": true,
+              "errors": {
+                "mapping": []
+              },
+              "subtotal": "=$activity[PriceItems].Output.records[0].subtotal",
+              "lines": {
+                "mapping": {
+                  "@foreach($activity[PriceItems].Output.records,line)": {
+                    "lineNo": "=$loop[line].line_no",
+                    "sku": "=$loop[line].sku",
+                    "name": "=$loop[line].name",
+                    "quantity": "=$loop[line].quantity",
+                    "unitPrice": "=$loop[line].unit_price",
+                    "lineTotal": "=$loop[line].line_total"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "id": "ReturnValid",
+        "name": "ReturnValid",
+        "description": "The order is valid: return the priced lines and subtotal"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "valid": false,
+              "subtotal": 0,
+              "lines": {
+                "mapping": []
+              },
+              "errors": {
+                "mapping": {
+                  "@foreach($activity[CheckRules].Output.records,problem)": {
+                    "code": "=$loop[problem].code",
+                    "message": "=$loop[problem].message"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "id": "ReturnInvalid",
+        "name": "ReturnInvalid",
+        "description": "The order breaks a rule: return the reasons"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6NTl9LCJDaGVja1J1bGVzIjp7IngiOjM1MCwieSI6NTB9LCJQcmljZUl0ZW1zIjp7IngiOjYwMCwieSI6NTB9LCJSZXR1cm5WYWxpZCI6eyJ4Ijo4NTAsInkiOjUwfSwiUmV0dXJuSW52YWxpZCI6eyJ4Ijo2MDAsInkiOjIwMH19",
+    "metadata": {
+      "input": [
+        {
+          "name": "customerId",
+          "type": "string"
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "schema": {
+            "type": "json",
+            "value": "{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"}}}"
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "valid",
+          "type": "boolean"
+        },
+        {
+          "name": "errors",
+          "type": "array",
+          "schema": {
+            "type": "json",
+            "value": "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}"
+          }
+        },
+        {
+          "name": "lines",
+          "type": "array",
+          "schema": {
+            "type": "json",
+            "value": "{\"type\":\"object\",\"properties\":{\"lineNo\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}"
+          }
+        },
+        {
+          "name": "subtotal",
+          "type": "float64"
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}}}}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"valid\": {\"type\": \"boolean\"}, \"errors\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}, \"lines\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"lineNo\": {\"type\": \"integer\"}, \"sku\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}, \"unitPrice\": {\"type\": \"number\"}, \"lineTotal\": {\"type\": \"number\"}}}}, \"subtotal\": {\"type\": \"number\"}}}"
+      }
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1wb3N0Z3Jlcy9zcmMvYXBwL1Bvc3RncmVTUUwiLCJpZCI6IlBvc3RncmVTUUwiLCJ2ZXJzaW9uIjoiMy43LjIiLCJ0YWciOiIzLjcuMi1iMjQiLCJuYW1lIjoiVElCQ08gRmxvZ28gY29ubmVjdG9yIGZvciBQb3N0Z3JlU1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL1Bvc3RncmVTUUwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vZmxvZ28tZ2VuZXJhbC9zcmMvYXBwL0dlbmVyYWwiLCJpZCI6IkdlbmVyYWwiLCJ2ZXJzaW9uIjoiMy42LjE4IiwidGFnIjoiMy42LjE4LWI1OTIiLCJuYW1lIjoiVElCQ08gRmxvZ28gQ29ubmVjdG9yIGZvciBHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

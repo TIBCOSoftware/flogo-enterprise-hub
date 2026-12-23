@@ -1,0 +1,192 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "McpListOrdersTool",
+    "description": "MCP tool list_orders: calls the shared library flow ListOrders",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "CallListOrders",
+        "type": "label",
+        "label": "StartActivity to CallListOrders"
+      },
+      {
+        "id": 2,
+        "from": "CallListOrders",
+        "to": "Return",
+        "type": "label",
+        "label": "CallListOrders to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "status": "=$flow.arguments.status"
+          },
+          "settings": {
+            "flowURI": "lib://RetailCommons/flows/ListOrders.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "CallListOrders",
+        "name": "CallListOrders",
+        "description": "Run the shared library flow ListOrders (channel MCP)"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "mapping": {
+                  "data": {
+                    "@conditional": [
+                      {
+                        "$activity[CallListOrders].status == 200": "=string.concat(coerce.toString($activity[CallListOrders].count), \" order(s): \", coerce.toString($activity[CallListOrders].orders))"
+                      }
+                    ]
+                  },
+                  "error": {
+                    "@conditional": [
+                      {
+                        "$activity[CallListOrders].status != 200": "Could not list orders."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Reply to the AI assistant in plain text"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo0NX0sIkNhbGxMaXN0T3JkZXJzIjp7IngiOjI1MCwieSI6NDV9LCJSZXR1cm4iOnsieCI6NDUwLCJ5Ijo0NX19",
+    "metadata": {
+      "input": [
+        {
+          "name": "arguments",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"status\":{\"type\":\"string\",\"description\":\"Optional: NEW, SHIPPED, DELIVERED or CANCELLED\"}}"
+          }
+        },
+        {
+          "name": "httpHeaders",
+          "type": "object"
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"arguments\": {\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\", \"description\": \"Optional: NEW, SHIPPED, DELIVERED or CANCELLED\"}}}, \"httpHeaders\": {\"type\": \"object\"}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"response\": {\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}}}"
+      }
+    },
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://RetailOrderMCP.fgtrigger",
+        "settings": {
+          "handlerType": "Tool",
+          "resourceUri": "",
+          "handlerName": "list_orders",
+          "handlerDescription": "List the 50 most recent orders, optionally only those with a given status (NEW, SHIPPED, DELIVERED, CANCELLED).",
+          "toolTitle": "List recent orders",
+          "readOnlyToolHint": true,
+          "destructiveToolHint": false,
+          "idempotentToolHint": true,
+          "openWorldToolHint": false,
+          "scope": ""
+        },
+        "reply": {
+          "response": {
+            "type": "json",
+            "value": "{}",
+            "fe_metadata": "{}"
+          },
+          "outputSchema": "",
+          "structuredContent": {}
+        },
+        "name": "McpListOrdersTool",
+        "description": "List recent orders",
+        "schemas": {
+          "output": {
+            "arguments": {
+              "type": "json",
+              "value": "{\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\", \"description\": \"Optional: NEW, SHIPPED, DELIVERED or CANCELLED\"}}}",
+              "fe_metadata": "{\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\", \"description\": \"Optional: NEW, SHIPPED, DELIVERED or CANCELLED\"}}}"
+            }
+          },
+          "reply": {
+            "response": {
+              "type": "json",
+              "value": "{\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}",
+              "fe_metadata": "{\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}"
+            }
+          }
+        },
+        "action": {
+          "input": {
+            "arguments": "=$.arguments"
+          },
+          "output": {
+            "response": "=$.response"
+          },
+          "ref": "github.com/project-flogo/flow"
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/flow/activity/subflow",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5MiIsIm5hbWUiOiJUSUJDTyBGbG9nbyBDb25uZWN0b3IgZm9yIEdlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+}
