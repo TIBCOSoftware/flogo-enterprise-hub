@@ -1,0 +1,367 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "RestPlaceOrder_POST",
+    "description": "Flow for orders POST",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "CallPlaceOrder",
+        "type": "label",
+        "label": "StartActivity to CallPlaceOrder"
+      },
+      {
+        "id": 2,
+        "from": "CallPlaceOrder",
+        "to": "ConfigureHTTPResponse",
+        "type": "expression",
+        "label": "CallPlaceOrder to ConfigureHTTPResponse",
+        "value": "$activity[CallPlaceOrder].status == 201"
+      },
+      {
+        "id": 3,
+        "from": "CallPlaceOrder",
+        "to": "RespondRejected",
+        "type": "expression",
+        "label": "CallPlaceOrder to RespondRejected",
+        "value": "$activity[CallPlaceOrder].status == 400"
+      },
+      {
+        "id": 4,
+        "from": "CallPlaceOrder",
+        "to": "RespondFailed",
+        "type": "expression",
+        "label": "CallPlaceOrder to RespondFailed",
+        "value": "$activity[CallPlaceOrder].status == 500"
+      },
+      {
+        "id": 5,
+        "from": "ConfigureHTTPResponse",
+        "to": "Return",
+        "type": "label",
+        "label": "ConfigureHTTPResponse to Return"
+      },
+      {
+        "id": 6,
+        "from": "RespondRejected",
+        "to": "ReturnRejected",
+        "type": "label",
+        "label": "RespondRejected to ReturnRejected"
+      },
+      {
+        "id": 7,
+        "from": "RespondFailed",
+        "to": "ReturnFailed",
+        "type": "label",
+        "label": "RespondFailed to ReturnFailed"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "trigger": "Retail_Order_API",
+            "responsecode": "201",
+            "input": {
+              "mapping": {
+                "body": {
+                  "orderId": "=$activity[CallPlaceOrder].order.orderId",
+                  "customerId": "=$activity[CallPlaceOrder].order.customerId",
+                  "customerName": "=$activity[CallPlaceOrder].order.customerName",
+                  "status": "=$activity[CallPlaceOrder].order.status",
+                  "channel": "=$activity[CallPlaceOrder].order.channel",
+                  "currency": "=$activity[CallPlaceOrder].order.currency",
+                  "createdAt": "=$activity[CallPlaceOrder].order.createdAt",
+                  "lines": "=$activity[CallPlaceOrder].order.lines",
+                  "charges": "=$activity[CallPlaceOrder].order.charges",
+                  "subtotal": "=$activity[CallPlaceOrder].order.subtotal",
+                  "tax": "=$activity[CallPlaceOrder].order.tax",
+                  "shipping": "=$activity[CallPlaceOrder].order.shipping",
+                  "total": "=$activity[CallPlaceOrder].order.total",
+                  "freeShipping": "=$activity[CallPlaceOrder].order.freeShipping"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "schemas": {
+            "input": {
+              "input": "schema://OrderResponse.json"
+            }
+          }
+        },
+        "id": "ConfigureHTTPResponse",
+        "name": "ConfigureHTTPResponse",
+        "description": "Configure HTTP Response Activity"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[ConfigureHTTPResponse].code",
+              "responseBody": "=$activity[ConfigureHTTPResponse].response"
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Reply to API Call for orders POST"
+      },
+      {
+        "activity": {
+          "input": {
+            "customerId": "=$flow.body.customerId",
+            "items": "=$flow.body.items",
+            "channel": "REST"
+          },
+          "settings": {
+            "flowURI": "lib://RetailCommons/flows/PlaceOrder.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}}}}, \"channel\": {\"type\": \"string\"}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}}}}, \"channel\": {\"type\": \"string\"}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "CallPlaceOrder",
+        "name": "CallPlaceOrder",
+        "description": "Place the order using the shared library (channel REST)"
+      },
+      {
+        "activity": {
+          "input": {
+            "trigger": "Retail_Order_API",
+            "responsecode": "400",
+            "input": {
+              "mapping": {
+                "body": {
+                  "errorId": "=$activity[CallPlaceOrder].error.errorId",
+                  "code": "=$activity[CallPlaceOrder].error.code",
+                  "message": "=$activity[CallPlaceOrder].error.message",
+                  "details": "=$activity[CallPlaceOrder].error.details",
+                  "timestamp": "=$activity[CallPlaceOrder].error.timestamp"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "schemas": {
+            "input": {
+              "input": "schema://ErrorResponse.json"
+            }
+          }
+        },
+        "id": "RespondRejected",
+        "name": "RespondRejected",
+        "description": "Send HTTP 400"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[RespondRejected].code",
+              "responseBody": "=$activity[RespondRejected].response"
+            }
+          }
+        },
+        "id": "ReturnRejected",
+        "name": "ReturnRejected",
+        "description": "Reply 400"
+      },
+      {
+        "activity": {
+          "input": {
+            "trigger": "Retail_Order_API",
+            "responsecode": "500",
+            "input": {
+              "mapping": {
+                "body": {
+                  "errorId": "=$activity[CallPlaceOrder].error.errorId",
+                  "code": "=$activity[CallPlaceOrder].error.code",
+                  "message": "=$activity[CallPlaceOrder].error.message",
+                  "details": "=$activity[CallPlaceOrder].error.details",
+                  "timestamp": "=$activity[CallPlaceOrder].error.timestamp"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "schemas": {
+            "input": {
+              "input": "schema://ErrorResponse.json"
+            }
+          }
+        },
+        "id": "RespondFailed",
+        "name": "RespondFailed",
+        "description": "Send HTTP 500"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[RespondFailed].code",
+              "responseBody": "=$activity[RespondFailed].response"
+            }
+          }
+        },
+        "id": "ReturnFailed",
+        "name": "ReturnFailed",
+        "description": "Reply 500"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6NTl9LCJDb25maWd1cmVIVFRQUmVzcG9uc2UiOnsieCI6NjAwLCJ5Ijo1MH0sIlJldHVybiI6eyJ4Ijo4NTAsInkiOjUwfSwiQ2FsbFBsYWNlT3JkZXIiOnsieCI6MzUwLCJ5Ijo1MH0sIlJlc3BvbmRSZWplY3RlZCI6eyJ4Ijo2MDAsInkiOjIwMH0sIlJldHVyblJlamVjdGVkIjp7IngiOjg1MCwieSI6MjAwfSwiUmVzcG9uZEZhaWxlZCI6eyJ4Ijo2MDAsInkiOjM1MH0sIlJldHVybkZhaWxlZCI6eyJ4Ijo4NTAsInkiOjM1MH19",
+    "metadata": {
+      "input": [
+        {
+          "name": "body",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"customerId\":{\"type\":\"string\",\"example\":\"C1001\"},\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"sku\",\"quantity\"],\"properties\":{\"sku\":{\"type\":\"string\",\"example\":\"SKU-MOUSE\"},\"quantity\":{\"type\":\"integer\",\"example\":2}}}}}"
+          }
+        },
+        {
+          "name": "multipartFormData",
+          "type": "object"
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "responseBody",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {}
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://Retail_Order_API.fgtrigger",
+        "settings": {
+          "APISpecPath": "/orders",
+          "Method": "POST",
+          "reqType": "application/json",
+          "Path": "/orders",
+          "OutputValidation": false
+        },
+        "reply": {
+          "code": 201,
+          "configureResponseCodes": true,
+          "data": {},
+          "responseBody": {},
+          "responseCodesSchema": {},
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "pathParams": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "[]"
+            },
+            "queryParams": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "[]"
+            },
+            "headers": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "[]"
+            },
+            "body": {
+              "type": "json",
+              "value": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"customerId\",\n    \"items\"\n  ],\n  \"properties\": {\n    \"customerId\": {\n      \"type\": \"string\",\n      \"example\": \"C1001\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\",\n            \"example\": \"SKU-MOUSE\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\",\n            \"example\": 2\n          }\n        }\n      }\n    }\n  }\n}",
+              "fe_metadata": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"customerId\",\n    \"items\"\n  ],\n  \"properties\": {\n    \"customerId\": {\n      \"type\": \"string\",\n      \"example\": \"C1001\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"sku\",\n          \"quantity\"\n        ],\n        \"properties\": {\n          \"sku\": {\n            \"type\": \"string\",\n            \"example\": \"SKU-MOUSE\"\n          },\n          \"quantity\": {\n            \"type\": \"integer\",\n            \"example\": 2\n          }\n        }\n      }\n    }\n  }\n}"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            },
+            "responseCodesSchema": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"number\"},\"responseType\":{\"type\":\"string\"},\"responseSchema\":{\"type\":\"string\"}}}}",
+              "fe_metadata": "[{\"code\":201,\"responseType\":\"object\",\"responseSchema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"orderId\\\":{\\\"type\\\":\\\"integer\\\"},\\\"customerId\\\":{\\\"type\\\":\\\"string\\\"},\\\"customerName\\\":{\\\"type\\\":\\\"string\\\"},\\\"status\\\":{\\\"type\\\":\\\"string\\\"},\\\"channel\\\":{\\\"type\\\":\\\"string\\\"},\\\"currency\\\":{\\\"type\\\":\\\"string\\\"},\\\"createdAt\\\":{\\\"type\\\":\\\"string\\\"},\\\"lines\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"lineNo\\\":{\\\"type\\\":\\\"integer\\\"},\\\"sku\\\":{\\\"type\\\":\\\"string\\\"},\\\"name\\\":{\\\"type\\\":\\\"string\\\"},\\\"quantity\\\":{\\\"type\\\":\\\"integer\\\"},\\\"unitPrice\\\":{\\\"type\\\":\\\"number\\\"},\\\"lineTotal\\\":{\\\"type\\\":\\\"number\\\"}}}},\\\"charges\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"label\\\":{\\\"type\\\":\\\"string\\\"},\\\"amount\\\":{\\\"type\\\":\\\"number\\\"}}}},\\\"subtotal\\\":{\\\"type\\\":\\\"number\\\"},\\\"tax\\\":{\\\"type\\\":\\\"number\\\"},\\\"shipping\\\":{\\\"type\\\":\\\"number\\\"},\\\"total\\\":{\\\"type\\\":\\\"number\\\"},\\\"freeShipping\\\":{\\\"type\\\":\\\"boolean\\\"}}}\"},{\"code\":400,\"responseType\":\"object\",\"responseSchema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"errorId\\\":{\\\"type\\\":\\\"string\\\"},\\\"code\\\":{\\\"type\\\":\\\"string\\\"},\\\"message\\\":{\\\"type\\\":\\\"string\\\"},\\\"details\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"code\\\":{\\\"type\\\":\\\"string\\\"},\\\"message\\\":{\\\"type\\\":\\\"string\\\"}}}},\\\"timestamp\\\":{\\\"type\\\":\\\"string\\\"}}}\"},{\"code\":500,\"responseType\":\"object\",\"responseSchema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"errorId\\\":{\\\"type\\\":\\\"string\\\"},\\\"code\\\":{\\\"type\\\":\\\"string\\\"},\\\"message\\\":{\\\"type\\\":\\\"string\\\"},\\\"details\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"code\\\":{\\\"type\\\":\\\"string\\\"},\\\"message\\\":{\\\"type\\\":\\\"string\\\"}}}},\\\"timestamp\\\":{\\\"type\\\":\\\"string\\\"}}}\"}]"
+            }
+          }
+        },
+        "name": "RestPlaceOrder_POST",
+        "description": "Handler for orders POST",
+        "action": {
+          "input": {
+            "body": "=$.body"
+          },
+          "output": {
+            "code": "=$.code",
+            "responseBody": "=$.responseBody"
+          },
+          "ref": "github.com/project-flogo/flow"
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/flow/activity/subflow"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5MiIsIm5hbWUiOiJUSUJDTyBGbG9nbyBDb25uZWN0b3IgZm9yIEdlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+}

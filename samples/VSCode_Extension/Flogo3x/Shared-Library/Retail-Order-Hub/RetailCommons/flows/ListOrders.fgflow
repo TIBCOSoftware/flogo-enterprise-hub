@@ -1,0 +1,209 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "ListOrders",
+    "description": "Lists the latest orders, optionally filtered by status (NEW, SHIPPED, DELIVERED, CANCELLED)",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "QueryOrders",
+        "type": "label",
+        "label": "StartActivity to QueryOrders"
+      },
+      {
+        "id": 2,
+        "from": "QueryOrders",
+        "to": "Return",
+        "type": "label",
+        "label": "QueryOrders to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://RetailDB.fgconn",
+            "QueryName": "",
+            "Schema": "public",
+            "Query": "SELECT o.order_id, o.customer_id, o.status, CAST(o.total AS float8) AS total, o.currency, o.channel, to_char(o.created_at, 'YYYY-MM-DD HH24:MI') AS created_at FROM orders o WHERE (COALESCE(?status, '') = '' OR o.status = UPPER(?status)) ORDER BY o.order_id DESC LIMIT 50;",
+            "manualmode": false,
+            "fetchMetadata": false,
+            "Fields": [
+              {
+                "FieldName": "status",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "customer_id",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "status",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "total",
+                "Type": "DOUBLE",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "currency",
+                "Type": "CHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "channel",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "created_at",
+                "Type": "LONGVARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              }
+            ],
+            "RuntimeQuery": "",
+            "State": "d98e4eeb-78a2-4c5f-a8c5-dc8f0d3fd622SELECT o.order_id, o.customer_id, o.status, CAST(o.total AS float8) AS total, o.currency, o.channel, to_char(o.created_at, 'YYYY-MM-DD HH24:MI') AS created_at FROM orders o WHERE (COALESCE(?status, '') = '' OR o.status = UPPER(?status)) ORDER BY o.order_id DESC LIMIT 50;",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "status": "=$flow.status"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "settings": {},
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"integer\"}, \"customer_id\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\"}, \"total\": {\"type\": \"number\"}, \"currency\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"created_at\": {\"type\": \"string\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"integer\"}, \"customer_id\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\"}, \"total\": {\"type\": \"number\"}, \"currency\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"created_at\": {\"type\": \"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "QueryOrders",
+        "name": "QueryOrders",
+        "description": "Read up to 50 most recent orders"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "status": 200,
+              "count": "=array.count($activity[QueryOrders].Output.records)",
+              "orders": {
+                "mapping": {
+                  "@foreach($activity[QueryOrders].Output.records,o)": {
+                    "orderId": "=$loop[o].order_id",
+                    "customerId": "=$loop[o].customer_id",
+                    "status": "=$loop[o].status",
+                    "total": "=$loop[o].total",
+                    "currency": "=$loop[o].currency",
+                    "channel": "=$loop[o].channel",
+                    "createdAt": "=$loop[o].created_at"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Return the order list"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo0NX0sIlF1ZXJ5T3JkZXJzIjp7IngiOjI1MCwieSI6NDV9LCJSZXR1cm4iOnsieCI6NDUwLCJ5Ijo0NX19",
+    "metadata": {
+      "input": [
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "status",
+          "type": "integer"
+        },
+        {
+          "name": "count",
+          "type": "integer"
+        },
+        {
+          "name": "orders",
+          "type": "array",
+          "schema": {
+            "type": "json",
+            "value": "{\"type\":\"object\",\"properties\":{\"orderId\":{\"type\":\"integer\"},\"customerId\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"total\":{\"type\":\"number\"},\"currency\":{\"type\":\"string\"},\"channel\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\"}}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"integer\"}, \"count\": {\"type\": \"integer\"}, \"orders\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"customerId\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\"}, \"total\": {\"type\": \"number\"}, \"currency\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"createdAt\": {\"type\": \"string\"}}}}}}"
+      }
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/array"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1wb3N0Z3Jlcy9zcmMvYXBwL1Bvc3RncmVTUUwiLCJpZCI6IlBvc3RncmVTUUwiLCJ2ZXJzaW9uIjoiMy43LjIiLCJ0YWciOiIzLjcuMi1iMjQiLCJuYW1lIjoiVElCQ08gRmxvZ28gY29ubmVjdG9yIGZvciBQb3N0Z3JlU1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL1Bvc3RncmVTUUwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vZmxvZ28tZ2VuZXJhbC9zcmMvYXBwL0dlbmVyYWwiLCJpZCI6IkdlbmVyYWwiLCJ2ZXJzaW9uIjoiMy42LjE4IiwidGFnIjoiMy42LjE4LWI1OTIiLCJuYW1lIjoiVElCQ08gRmxvZ28gQ29ubmVjdG9yIGZvciBHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

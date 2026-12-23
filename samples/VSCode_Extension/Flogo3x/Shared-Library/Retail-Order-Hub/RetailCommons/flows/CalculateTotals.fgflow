@@ -1,0 +1,167 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "CalculateTotals",
+    "description": "Adds sales tax and shipping (free shipping over the threshold) and builds the receipt lines",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "ComputeCharges",
+        "type": "label",
+        "label": "StartActivity to ComputeCharges"
+      },
+      {
+        "id": 2,
+        "from": "ComputeCharges",
+        "to": "Return",
+        "type": "label",
+        "label": "ComputeCharges to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "input": {
+              "mapping": {
+                "tax": "=math.round($flow.subtotal * $property[\"Store.TaxRate\"] * 100) / 100",
+                "freeShipping": "=$flow.subtotal >= $property[\"Store.FreeShippingThreshold\"]",
+                "shipping": {
+                  "@conditional": [
+                    {
+                      "$flow.subtotal >= $property[\"Store.FreeShippingThreshold\"]": 0
+                    },
+                    {
+                      "@otherwise": "=$property[\"Store.ShippingFee\"]"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"tax\": {\n      \"type\": \"number\"\n    },\n    \"shipping\": {\n      \"type\": \"number\"\n    },\n    \"freeShipping\": {\n      \"type\": \"boolean\"\n    }\n  }\n}",
+                "fe_metadata": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"tax\": {\n      \"type\": \"number\"\n    },\n    \"shipping\": {\n      \"type\": \"number\"\n    },\n    \"freeShipping\": {\n      \"type\": \"boolean\"\n    }\n  }\n}"
+              }
+            }
+          }
+        },
+        "id": "ComputeCharges",
+        "name": "ComputeCharges",
+        "description": "Work out tax, shipping and whether shipping is free"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "subtotal": "=$flow.subtotal",
+              "tax": "=$activity[ComputeCharges].output.tax",
+              "shipping": "=$activity[ComputeCharges].output.shipping",
+              "freeShipping": "=$activity[ComputeCharges].output.freeShipping",
+              "total": "=math.round(($flow.subtotal + $activity[ComputeCharges].output.tax + $activity[ComputeCharges].output.shipping) * 100) / 100",
+              "charges": {
+                "mapping": [
+                  {
+                    "label": "Items subtotal",
+                    "amount": "=$flow.subtotal"
+                  },
+                  {
+                    "label": "Sales tax",
+                    "amount": "=$activity[ComputeCharges].output.tax"
+                  },
+                  {
+                    "@conditional": [
+                      {
+                        "$activity[ComputeCharges].output.freeShipping == false": {
+                          "label": "Shipping",
+                          "amount": "=$activity[ComputeCharges].output.shipping"
+                        }
+                      },
+                      {
+                        "@otherwise": {
+                          "label": "Free shipping (orders over the threshold)",
+                          "amount": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Return the totals and receipt lines"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo0NX0sIkNvbXB1dGVDaGFyZ2VzIjp7IngiOjI1MCwieSI6NDV9LCJSZXR1cm4iOnsieCI6NDUwLCJ5Ijo0NX19",
+    "metadata": {
+      "input": [
+        {
+          "name": "subtotal",
+          "type": "float64"
+        }
+      ],
+      "output": [
+        {
+          "name": "subtotal",
+          "type": "float64"
+        },
+        {
+          "name": "tax",
+          "type": "float64"
+        },
+        {
+          "name": "shipping",
+          "type": "float64"
+        },
+        {
+          "name": "total",
+          "type": "float64"
+        },
+        {
+          "name": "freeShipping",
+          "type": "boolean"
+        },
+        {
+          "name": "charges",
+          "type": "array",
+          "schema": {
+            "type": "json",
+            "value": "{\"type\":\"object\",\"properties\":{\"label\":{\"type\":\"string\"},\"amount\":{\"type\":\"number\"}}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"subtotal\": {\"type\": \"number\"}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"subtotal\": {\"type\": \"number\"}, \"tax\": {\"type\": \"number\"}, \"shipping\": {\"type\": \"number\"}, \"total\": {\"type\": \"number\"}, \"freeShipping\": {\"type\": \"boolean\"}, \"charges\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"amount\": {\"type\": \"number\"}}}}}}"
+      }
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/math"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5MiIsIm5hbWUiOiJUSUJDTyBGbG9nbyBDb25uZWN0b3IgZm9yIEdlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+}

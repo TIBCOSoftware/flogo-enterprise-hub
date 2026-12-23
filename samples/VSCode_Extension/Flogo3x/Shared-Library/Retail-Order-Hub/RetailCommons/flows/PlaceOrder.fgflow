@@ -1,0 +1,583 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "PlaceOrder",
+    "description": "Places an order end to end: validate, price, save, audit. Called by both the REST API and the MCP tool",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "Validate",
+        "type": "label",
+        "label": "StartActivity to Validate"
+      },
+      {
+        "id": 2,
+        "from": "Validate",
+        "to": "Totals",
+        "type": "expression",
+        "label": "Validate to Totals",
+        "value": "$activity[Validate].valid == true"
+      },
+      {
+        "id": 3,
+        "from": "Totals",
+        "to": "SaveOrder",
+        "type": "label",
+        "label": "Totals to SaveOrder"
+      },
+      {
+        "id": 4,
+        "from": "SaveOrder",
+        "to": "AuditPlaced",
+        "type": "label",
+        "label": "SaveOrder to AuditPlaced"
+      },
+      {
+        "id": 5,
+        "from": "AuditPlaced",
+        "to": "ReturnPlaced",
+        "type": "label",
+        "label": "AuditPlaced to ReturnPlaced"
+      },
+      {
+        "id": 6,
+        "from": "Validate",
+        "to": "AuditRejected",
+        "type": "expression",
+        "label": "Validate to AuditRejected",
+        "value": "$activity[Validate].valid == false"
+      },
+      {
+        "id": 7,
+        "from": "AuditRejected",
+        "to": "RejectError",
+        "type": "label",
+        "label": "AuditRejected to RejectError"
+      },
+      {
+        "id": 8,
+        "from": "RejectError",
+        "to": "ReturnRejected",
+        "type": "label",
+        "label": "RejectError to ReturnRejected"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "customerId": "=$flow.customerId",
+            "items": "=$flow.items"
+          },
+          "settings": {
+            "flowURI": "res://flow:ValidateOrder.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "Validate",
+        "name": "Validate",
+        "description": "Check the order against the store rules"
+      },
+      {
+        "activity": {
+          "input": {
+            "subtotal": "=$activity[Validate].subtotal"
+          },
+          "settings": {
+            "flowURI": "res://flow:CalculateTotals.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"subtotal\": {\"type\": \"number\"}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"subtotal\": {\"type\": \"number\"}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "Totals",
+        "name": "Totals",
+        "description": "Add sales tax and shipping"
+      },
+      {
+        "activity": {
+          "input": {
+            "Connection": "conn://RetailDB.fgconn",
+            "QueryName": "",
+            "Schema": "public",
+            "Query": "WITH new_order AS (INSERT INTO orders (customer_id, status, subtotal, tax, shipping, total, currency, channel) VALUES (?customerId, 'NEW', CAST(?subtotal AS numeric), CAST(?tax AS numeric), CAST(?shipping AS numeric), CAST(?total AS numeric), ?currency, ?channel) RETURNING order_id, status, created_at), lines AS (SELECT CAST(e.line_no AS int) AS line_no, e.item->>'sku' AS sku, CAST(e.item->>'quantity' AS int) AS quantity FROM json_array_elements(CAST(?itemsJson AS json)) WITH ORDINALITY AS e(item, line_no)), saved_items AS (INSERT INTO order_items (order_id, line_no, sku, quantity, unit_price, line_total) SELECT n.order_id, l.line_no, l.sku, l.quantity, p.unit_price, p.unit_price * l.quantity FROM new_order n CROSS JOIN lines l JOIN products p ON p.sku = l.sku RETURNING sku, quantity), stock AS (UPDATE products p SET stock = p.stock - s.qty FROM (SELECT sku, SUM(quantity) AS qty FROM saved_items GROUP BY sku) AS s WHERE p.sku = s.sku RETURNING p.sku) SELECT n.order_id, n.status, to_char(n.created_at, 'YYYY-MM-DD HH24:MI') AS created_at, (SELECT count(*) FROM stock) AS products_updated FROM new_order n;",
+            "manualmode": false,
+            "fetchMetadata": false,
+            "Fields": [
+              {
+                "FieldName": "customerId",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "subtotal",
+                "Type": "DOUBLE",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "tax",
+                "Type": "DOUBLE",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "shipping",
+                "Type": "DOUBLE",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "total",
+                "Type": "DOUBLE",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "currency",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "channel",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "itemsJson",
+                "Type": "LONGVARCHAR",
+                "Selected": false,
+                "Parameter": true,
+                "isEditable": false,
+                "Value": false
+              },
+              {
+                "FieldName": "order_id",
+                "Type": "INTEGER",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "status",
+                "Type": "VARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "created_at",
+                "Type": "LONGVARCHAR",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              },
+              {
+                "FieldName": "products_updated",
+                "Type": "BIGINT",
+                "Selected": true,
+                "Parameter": false,
+                "isEditable": false
+              }
+            ],
+            "RuntimeQuery": "",
+            "State": "10a2d8a7-efa9-4e45-90a8-368fc58ecb5dWITH new_order AS (INSERT INTO orders (customer_id, status, subtotal, tax, shipping, total, currency, channel) VALUES (?customerId, 'NEW', CAST(?subtotal AS numeric), CAST(?tax AS numeric), CAST(?shipping AS numeric), CAST(?total AS numeric), ?currency, ?channel) RETURNING order_id, status, created_at), lines AS (SELECT CAST(e.line_no AS int) AS line_no, e.item->>'sku' AS sku, CAST(e.item->>'quantity' AS int) AS quantity FROM json_array_elements(CAST(?itemsJson AS json)) WITH ORDINALITY AS e(item, line_no)), saved_items AS (INSERT INTO order_items (order_id, line_no, sku, quantity, unit_price, line_total) SELECT n.order_id, l.line_no, l.sku, l.quantity, p.unit_price, p.unit_price * l.quantity FROM new_order n CROSS JOIN lines l JOIN products p ON p.sku = l.sku RETURNING sku, quantity), stock AS (UPDATE products p SET stock = p.stock - s.qty FROM (SELECT sku, SUM(quantity) AS qty FROM saved_items GROUP BY sku) AS s WHERE p.sku = s.sku RETURNING p.sku) SELECT n.order_id, n.status, to_char(n.created_at, 'YYYY-MM-DD HH24:MI') AS created_at, (SELECT count(*) FROM stock) AS products_updated FROM new_order n;",
+            "input": {
+              "mapping": {
+                "parameters": {
+                  "customerId": "=$flow.customerId",
+                  "subtotal": "=$activity[Totals].subtotal",
+                  "tax": "=$activity[Totals].tax",
+                  "shipping": "=$activity[Totals].shipping",
+                  "total": "=$activity[Totals].total",
+                  "currency": "=$property[\"Store.Currency\"]",
+                  "channel": "=$flow.channel",
+                  "itemsJson": "=coerce.toString($flow.items)"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+          "settings": {},
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"subtotal\": {\"type\": \"number\"}, \"tax\": {\"type\": \"number\"}, \"shipping\": {\"type\": \"number\"}, \"total\": {\"type\": \"number\"}, \"currency\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"itemsJson\": {\"type\": \"string\"}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"parameters\": {\"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"subtotal\": {\"type\": \"number\"}, \"tax\": {\"type\": \"number\"}, \"shipping\": {\"type\": \"number\"}, \"total\": {\"type\": \"number\"}, \"currency\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"itemsJson\": {\"type\": \"string\"}}}}}"
+              }
+            },
+            "output": {
+              "Output": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"integer\"}, \"status\": {\"type\": \"string\"}, \"created_at\": {\"type\": \"string\"}, \"products_updated\": {\"type\": \"integer\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"definitions\": {}, \"properties\": {\"records\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"order_id\": {\"type\": \"integer\"}, \"status\": {\"type\": \"string\"}, \"created_at\": {\"type\": \"string\"}, \"products_updated\": {\"type\": \"integer\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "SaveOrder",
+        "name": "SaveOrder",
+        "description": "Save the order, its lines and the stock change in one atomic SQL statement"
+      },
+      {
+        "activity": {
+          "input": {
+            "orderId": "=$activity[SaveOrder].Output.records[0].order_id",
+            "event": "ORDER_PLACED",
+            "channel": "=$flow.channel",
+            "details": "=string.concat(\"total \", coerce.toString($activity[Totals].total), \" \", $property[\"Store.Currency\"])"
+          },
+          "settings": {
+            "flowURI": "res://flow:AuditLog.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"event\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"details\": {\"type\": \"string\"}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"event\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"details\": {\"type\": \"string\"}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "AuditPlaced",
+        "name": "AuditPlaced",
+        "description": "Record ORDER_PLACED and the channel used"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "status": 201,
+              "order": {
+                "mapping": {
+                  "orderId": "=$activity[SaveOrder].Output.records[0].order_id",
+                  "customerId": "=$flow.customerId",
+                  "status": "=$activity[SaveOrder].Output.records[0].status",
+                  "channel": "=$flow.channel",
+                  "currency": "=$property[\"Store.Currency\"]",
+                  "createdAt": "=$activity[SaveOrder].Output.records[0].created_at",
+                  "lines": "=$activity[Validate].lines",
+                  "charges": "=$activity[Totals].charges",
+                  "subtotal": "=$activity[Totals].subtotal",
+                  "tax": "=$activity[Totals].tax",
+                  "shipping": "=$activity[Totals].shipping",
+                  "total": "=$activity[Totals].total",
+                  "freeShipping": "=$activity[Totals].freeShipping"
+                }
+              },
+              "error": {
+                "mapping": {}
+              }
+            }
+          }
+        },
+        "id": "ReturnPlaced",
+        "name": "ReturnPlaced",
+        "description": "Return 201 and the new order"
+      },
+      {
+        "activity": {
+          "input": {
+            "orderId": 0,
+            "event": "ORDER_REJECTED",
+            "channel": "=$flow.channel",
+            "details": "=$activity[Validate].errors[0].message"
+          },
+          "settings": {
+            "flowURI": "res://flow:AuditLog.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"event\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"details\": {\"type\": \"string\"}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"event\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"details\": {\"type\": \"string\"}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "AuditRejected",
+        "name": "AuditRejected",
+        "description": "Record ORDER_REJECTED and why"
+      },
+      {
+        "activity": {
+          "input": {
+            "httpStatus": 400,
+            "code": "VALIDATION_FAILED",
+            "message": "The order could not be placed. See details for each problem.",
+            "details": "=$activity[Validate].errors"
+          },
+          "settings": {
+            "flowURI": "res://flow:BuildErrorResponse.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"httpStatus\": {\"type\": \"integer\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"httpStatus\": {\"type\": \"integer\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "RejectError",
+        "name": "RejectError",
+        "description": "Build a 400 error listing every broken rule"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "status": "=$activity[RejectError].status",
+              "error": "=$activity[RejectError].error",
+              "order": {
+                "mapping": {}
+              }
+            }
+          }
+        },
+        "id": "ReturnRejected",
+        "name": "ReturnRejected",
+        "description": "Return 400 and the reasons"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6NTl9LCJWYWxpZGF0ZSI6eyJ4IjozNTAsInkiOjUwfSwiVG90YWxzIjp7IngiOjYwMCwieSI6NTB9LCJTYXZlT3JkZXIiOnsieCI6ODUwLCJ5Ijo1MH0sIkF1ZGl0UGxhY2VkIjp7IngiOjExMDAsInkiOjUwfSwiUmV0dXJuUGxhY2VkIjp7IngiOjEzNTAsInkiOjUwfSwiQXVkaXRSZWplY3RlZCI6eyJ4Ijo2MDAsInkiOjIwMH0sIlJlamVjdEVycm9yIjp7IngiOjg1MCwieSI6MjAwfSwiUmV0dXJuUmVqZWN0ZWQiOnsieCI6MTEwMCwieSI6MjAwfX0=",
+    "metadata": {
+      "input": [
+        {
+          "name": "customerId",
+          "type": "string"
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "schema": {
+            "type": "json",
+            "value": "{\"type\":\"object\",\"properties\":{\"sku\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"}}}"
+          }
+        },
+        {
+          "name": "channel",
+          "type": "string"
+        }
+      ],
+      "output": [
+        {
+          "name": "status",
+          "type": "integer"
+        },
+        {
+          "name": "order",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"orderId\":{\"type\":\"integer\"},\"customerId\":{\"type\":\"string\"},\"customerName\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"channel\":{\"type\":\"string\"},\"currency\":{\"type\":\"string\"},\"createdAt\":{\"type\":\"string\"},\"lines\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"lineNo\":{\"type\":\"integer\"},\"sku\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"unitPrice\":{\"type\":\"number\"},\"lineTotal\":{\"type\":\"number\"}}}},\"charges\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"label\":{\"type\":\"string\"},\"amount\":{\"type\":\"number\"}}}},\"subtotal\":{\"type\":\"number\"},\"tax\":{\"type\":\"number\"},\"shipping\":{\"type\":\"number\"},\"total\":{\"type\":\"number\"},\"freeShipping\":{\"type\":\"boolean\"}}"
+          }
+        },
+        {
+          "name": "error",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"errorId\":{\"type\":\"string\"},\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"},\"details\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"}}}},\"timestamp\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"customerId\": {\"type\": \"string\"}, \"items\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"sku\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}}}}, \"channel\": {\"type\": \"string\"}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"integer\"}, \"order\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}, \"customerId\": {\"type\": \"string\"}, \"customerName\": {\"type\": \"string\"}, \"status\": {\"type\": \"string\"}, \"channel\": {\"type\": \"string\"}, \"currency\": {\"type\": \"string\"}, \"createdAt\": {\"type\": \"string\"}, \"lines\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"lineNo\": {\"type\": \"integer\"}, \"sku\": {\"type\": \"string\"}, \"name\": {\"type\": \"string\"}, \"quantity\": {\"type\": \"integer\"}, \"unitPrice\": {\"type\": \"number\"}, \"lineTotal\": {\"type\": \"number\"}}}}, \"charges\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"amount\": {\"type\": \"number\"}}}}, \"subtotal\": {\"type\": \"number\"}, \"tax\": {\"type\": \"number\"}, \"shipping\": {\"type\": \"number\"}, \"total\": {\"type\": \"number\"}, \"freeShipping\": {\"type\": \"boolean\"}}}, \"error\": {\"type\": \"object\", \"properties\": {\"errorId\": {\"type\": \"string\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}, \"timestamp\": {\"type\": \"string\"}}}}}"
+      }
+    },
+    "errorHandler": {
+      "tasks": [
+        {
+          "activity": {
+            "input": {
+              "httpStatus": 500,
+              "code": "ORDER_FAILED",
+              "message": "=string.concat(\"The order could not be saved: \", $error.message)"
+            },
+            "settings": {
+              "flowURI": "res://flow:BuildErrorResponse.fgflow",
+              "detached": false,
+              "execTimeout": 0,
+              "transactional": false,
+              "transactionConnection": ""
+            },
+            "ref": "github.com/project-flogo/flow/activity/subflow",
+            "schemas": {
+              "input": {
+                "input": {
+                  "type": "json",
+                  "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"httpStatus\": {\"type\": \"integer\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}",
+                  "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"httpStatus\": {\"type\": \"integer\"}, \"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}, \"details\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"code\": {\"type\": \"string\"}, \"message\": {\"type\": \"string\"}}}}}}"
+                }
+              }
+            }
+          },
+          "settings": {
+            "retryOnError": {
+              "count": 0,
+              "interval": 0
+            }
+          },
+          "id": "FailError",
+          "name": "FailError",
+          "description": "Turn an unexpected failure into a standard 500 error"
+        },
+        {
+          "activity": {
+            "input": {
+              "mappings": []
+            },
+            "ref": "github.com/project-flogo/contrib/activity/actreturn",
+            "settings": {
+              "mappings": {
+                "status": "=$activity[FailError].status",
+                "error": "=$activity[FailError].error",
+                "order": {
+                  "mapping": {}
+                }
+              }
+            }
+          },
+          "id": "ReturnFailed",
+          "name": "ReturnFailed",
+          "description": "Return 500 and the error"
+        }
+      ],
+      "links": [
+        {
+          "id": 9,
+          "from": "FailError",
+          "to": "ReturnFailed",
+          "type": "label",
+          "label": "FailError to ReturnFailed"
+        }
+      ],
+      "fe_metadata": "eyJGYWlsRXJyb3IiOnsieCI6MTAwLCJ5Ijo1MH0sIlJldHVybkZhaWxlZCI6eyJ4IjozNTAsInkiOjUwfX0="
+    }
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/flow/activity/subflow",
+    "github.com/tibco/wi-postgres/src/app/PostgreSQL/activity/query",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/string"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby93aS1wb3N0Z3Jlcy9zcmMvYXBwL1Bvc3RncmVTUUwiLCJpZCI6IlBvc3RncmVTUUwiLCJ2ZXJzaW9uIjoiMy43LjIiLCJ0YWciOiIzLjcuMi1iMjQiLCJuYW1lIjoiVElCQ08gRmxvZ28gY29ubmVjdG9yIGZvciBQb3N0Z3JlU1FMIiwiczNsb2NhdGlvbiI6IlRpYmNvL1Bvc3RncmVTUUwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfSx7InJlZiI6ImdpdGh1Yi5jb20vdGliY28vZmxvZ28tZ2VuZXJhbC9zcmMvYXBwL0dlbmVyYWwiLCJpZCI6IkdlbmVyYWwiLCJ2ZXJzaW9uIjoiMy42LjE4IiwidGFnIjoiMy42LjE4LWI1OTIiLCJuYW1lIjoiVElCQ08gRmxvZ28gQ29ubmVjdG9yIGZvciBHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0="
+}

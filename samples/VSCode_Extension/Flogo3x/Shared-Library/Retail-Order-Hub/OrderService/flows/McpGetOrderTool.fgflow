@@ -1,0 +1,192 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "McpGetOrderTool",
+    "description": "MCP tool get_order: calls the shared library flow GetOrder",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "CallGetOrder",
+        "type": "label",
+        "label": "StartActivity to CallGetOrder"
+      },
+      {
+        "id": 2,
+        "from": "CallGetOrder",
+        "to": "Return",
+        "type": "label",
+        "label": "CallGetOrder to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "orderId": "=$flow.arguments.orderId"
+          },
+          "settings": {
+            "flowURI": "lib://RetailCommons/flows/GetOrder.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\"}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "CallGetOrder",
+        "name": "CallGetOrder",
+        "description": "Run the shared library flow GetOrder (channel MCP)"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "response": {
+                "mapping": {
+                  "data": {
+                    "@conditional": [
+                      {
+                        "$activity[CallGetOrder].status == 200": "=string.concat(\"Order \", coerce.toString($activity[CallGetOrder].order.orderId), \" is \", $activity[CallGetOrder].order.status, \". Details: \", coerce.toString($activity[CallGetOrder].order))"
+                      }
+                    ]
+                  },
+                  "error": {
+                    "@conditional": [
+                      {
+                        "$activity[CallGetOrder].status != 200": "=$activity[CallGetOrder].error.message"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Reply to the AI assistant in plain text"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo0NX0sIkNhbGxHZXRPcmRlciI6eyJ4IjoyNTAsInkiOjQ1fSwiUmV0dXJuIjp7IngiOjQ1MCwieSI6NDV9fQ==",
+    "metadata": {
+      "input": [
+        {
+          "name": "arguments",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"orderId\":{\"type\":\"integer\",\"description\":\"Order number, e.g. 1002\"}}"
+          }
+        },
+        {
+          "name": "httpHeaders",
+          "type": "object"
+        }
+      ],
+      "output": [
+        {
+          "name": "response",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"type\": \"object\", \"properties\": {\"arguments\": {\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\", \"description\": \"Order number, e.g. 1002\"}}, \"required\": [\"orderId\"]}, \"httpHeaders\": {\"type\": \"object\"}}}",
+        "output": "{\"type\": \"object\", \"properties\": {\"response\": {\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}}}"
+      }
+    },
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://RetailOrderMCP.fgtrigger",
+        "settings": {
+          "handlerType": "Tool",
+          "resourceUri": "",
+          "handlerName": "get_order",
+          "handlerDescription": "Look up one order by its order number: status, items, charges and total.",
+          "toolTitle": "Get an order",
+          "readOnlyToolHint": true,
+          "destructiveToolHint": false,
+          "idempotentToolHint": true,
+          "openWorldToolHint": false,
+          "scope": ""
+        },
+        "reply": {
+          "response": {
+            "type": "json",
+            "value": "{}",
+            "fe_metadata": "{}"
+          },
+          "outputSchema": "",
+          "structuredContent": {}
+        },
+        "name": "McpGetOrderTool",
+        "description": "Get an order",
+        "schemas": {
+          "output": {
+            "arguments": {
+              "type": "json",
+              "value": "{\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\", \"description\": \"Order number, e.g. 1002\"}}, \"required\": [\"orderId\"]}",
+              "fe_metadata": "{\"type\": \"object\", \"properties\": {\"orderId\": {\"type\": \"integer\", \"description\": \"Order number, e.g. 1002\"}}, \"required\": [\"orderId\"]}"
+            }
+          },
+          "reply": {
+            "response": {
+              "type": "json",
+              "value": "{\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}",
+              "fe_metadata": "{\"type\": \"object\", \"properties\": {\"data\": {\"type\": \"string\"}, \"error\": {\"type\": \"string\"}}}"
+            }
+          }
+        },
+        "action": {
+          "input": {
+            "arguments": "=$.arguments"
+          },
+          "output": {
+            "response": "=$.response"
+          },
+          "ref": "github.com/project-flogo/flow"
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/project-flogo/flow/activity/subflow",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/contrib/function/string",
+    "github.com/project-flogo/contrib/function/coerce"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5MiIsIm5hbWUiOiJUSUJDTyBGbG9nbyBDb25uZWN0b3IgZm9yIEdlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+}

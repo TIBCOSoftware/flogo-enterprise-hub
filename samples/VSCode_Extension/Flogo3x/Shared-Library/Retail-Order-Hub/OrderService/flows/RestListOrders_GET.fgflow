@@ -1,0 +1,237 @@
+{
+  "type": "flogo:flow",
+  "data": {
+    "name": "RestListOrders_GET",
+    "description": "Flow for orders GET",
+    "links": [
+      {
+        "id": 1,
+        "from": "StartActivity",
+        "to": "CallListOrders",
+        "type": "label",
+        "label": "StartActivity to CallListOrders"
+      },
+      {
+        "id": 2,
+        "from": "CallListOrders",
+        "to": "ConfigureHTTPResponse",
+        "type": "label",
+        "label": "CallListOrders to ConfigureHTTPResponse"
+      },
+      {
+        "id": 3,
+        "from": "ConfigureHTTPResponse",
+        "to": "Return",
+        "type": "label",
+        "label": "ConfigureHTTPResponse to Return"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "StartActivity",
+        "name": "StartActivity",
+        "description": "NoOp Activity",
+        "activity": {
+          "ref": "github.com/project-flogo/contrib/activity/noop"
+        }
+      },
+      {
+        "activity": {
+          "input": {
+            "trigger": "Retail_Order_API",
+            "responsecode": "200",
+            "input": {
+              "mapping": {
+                "body": {
+                  "count": "=$activity[CallListOrders].count",
+                  "orders": "=$activity[CallListOrders].orders"
+                }
+              }
+            }
+          },
+          "ref": "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+          "schemas": {
+            "input": {
+              "input": "schema://OrderListResponse.json"
+            }
+          }
+        },
+        "id": "ConfigureHTTPResponse",
+        "name": "ConfigureHTTPResponse",
+        "description": "Configure HTTP Response Activity"
+      },
+      {
+        "activity": {
+          "input": {
+            "mappings": []
+          },
+          "ref": "github.com/project-flogo/contrib/activity/actreturn",
+          "settings": {
+            "mappings": {
+              "code": "=$activity[ConfigureHTTPResponse].code",
+              "responseBody": "=$activity[ConfigureHTTPResponse].response"
+            }
+          }
+        },
+        "id": "Return",
+        "name": "Return",
+        "description": "Reply to API Call for orders GET"
+      },
+      {
+        "activity": {
+          "input": {
+            "status": "=$flow.queryParams.status"
+          },
+          "settings": {
+            "flowURI": "lib://RetailCommons/flows/ListOrders.fgflow",
+            "detached": false,
+            "execTimeout": 0,
+            "transactional": false,
+            "transactionConnection": ""
+          },
+          "ref": "github.com/project-flogo/flow/activity/subflow",
+          "schemas": {
+            "input": {
+              "input": {
+                "type": "json",
+                "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}",
+                "fe_metadata": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}"
+              }
+            }
+          }
+        },
+        "settings": {
+          "retryOnError": {
+            "count": 0,
+            "interval": 0
+          }
+        },
+        "id": "CallListOrders",
+        "name": "CallListOrders",
+        "description": "List orders using the shared library"
+      }
+    ],
+    "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo0NX0sIkNvbmZpZ3VyZUhUVFBSZXNwb25zZSI6eyJ4IjoyNTAsInkiOjQ1fSwiUmV0dXJuIjp7IngiOjQ1MCwieSI6NDV9LCJDYWxsTGlzdE9yZGVycyI6eyJ4Ijo2NTAsInkiOjQ1fX0=",
+    "metadata": {
+      "input": [
+        {
+          "name": "headers",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{}"
+          }
+        },
+        {
+          "name": "requestURI",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        },
+        {
+          "name": "queryParams",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"status\":{\"type\":\"string\"}}"
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "code",
+          "type": "integer"
+        },
+        {
+          "name": "responseBody",
+          "type": "object",
+          "schema": {
+            "type": "json",
+            "value": "{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}"
+          }
+        }
+      ],
+      "fe_metadata": {
+        "input": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"title\":\"Retail_Order_API\",\"properties\":{\"headers\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}},\"requestURI\":{\"type\":\"string\"},\"method\":{\"type\":\"string\"},\"queryParams\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\"}}}}}",
+        "output": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"code\":{\"type\":\"integer\"},\"responseBody\":{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}}}"
+      }
+    },
+    "explicitReply": true,
+    "triggerHandlers": [
+      {
+        "trigger": "trigger://Retail_Order_API.fgtrigger",
+        "settings": {
+          "APISpecPath": "/orders",
+          "Method": "GET",
+          "reqType": "application/json",
+          "Path": "/orders",
+          "OutputValidation": false
+        },
+        "reply": {
+          "code": 200,
+          "configureResponseCodes": true,
+          "data": {},
+          "responseBody": {},
+          "responseCodesSchema": {},
+          "message": ""
+        },
+        "schemas": {
+          "output": {
+            "pathParams": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "[]"
+            },
+            "queryParams": {
+              "type": "json",
+              "value": "{\"$schema\": \"http://json-schema.org/draft-04/schema#\", \"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}}",
+              "fe_metadata": "[{\"parameterName\": \"status\", \"repeating\": \"false\", \"type\": \"string\", \"required\": \"false\"}]"
+            },
+            "headers": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{}}",
+              "fe_metadata": "[]"
+            }
+          },
+          "reply": {
+            "responseBody": {
+              "type": "json",
+              "value": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}",
+              "fe_metadata": "{\"type\":\"object\",\"properties\":{\"body\":{\"type\":\"any\"},\"headers\":{\"type\":\"object\"}}}"
+            },
+            "responseCodesSchema": {
+              "type": "json",
+              "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"number\"},\"responseType\":{\"type\":\"string\"},\"responseSchema\":{\"type\":\"string\"}}}}",
+              "fe_metadata": "[{\"code\":200,\"responseType\":\"object\",\"responseSchema\":\"{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"count\\\":{\\\"type\\\":\\\"integer\\\"},\\\"orders\\\":{\\\"type\\\":\\\"array\\\",\\\"items\\\":{\\\"type\\\":\\\"object\\\",\\\"properties\\\":{\\\"orderId\\\":{\\\"type\\\":\\\"integer\\\"},\\\"customerId\\\":{\\\"type\\\":\\\"string\\\"},\\\"status\\\":{\\\"type\\\":\\\"string\\\"},\\\"total\\\":{\\\"type\\\":\\\"number\\\"},\\\"currency\\\":{\\\"type\\\":\\\"string\\\"},\\\"channel\\\":{\\\"type\\\":\\\"string\\\"},\\\"createdAt\\\":{\\\"type\\\":\\\"string\\\"}}}}}}\"}]"
+            }
+          }
+        },
+        "name": "RestListOrders_GET",
+        "description": "Handler for orders GET",
+        "action": {
+          "input": {
+            "queryParams": "=$.queryParams",
+            "headers": "=$.headers",
+            "requestURI": "=$.requestURI",
+            "method": "=$.method"
+          },
+          "output": {
+            "code": "=$.code",
+            "responseBody": "=$.responseBody"
+          },
+          "ref": "github.com/project-flogo/flow"
+        }
+      }
+    ]
+  },
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/httpresponse",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/project-flogo/flow/activity/subflow"
+  ],
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIzLjYuMTgiLCJ0YWciOiIzLjYuMTgtYjU5MiIsIm5hbWUiOiJUSUJDTyBGbG9nbyBDb25uZWN0b3IgZm9yIEdlbmVyYWwiLCJzM2xvY2F0aW9uIjoiVGliY28vR2VuZXJhbCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9XQ=="
+}
