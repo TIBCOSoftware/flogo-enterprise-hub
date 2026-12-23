@@ -60,7 +60,7 @@ To redesign the gateway: start the backend first, check that the app properties 
 
 ## Prerequisites
 
-- TIBCO Flogo® **3.0.x** with the TIBCO Flogo® 3 VS Code extension and the MCP connector **3.0.5** (verified on build 3.0.3-4360)
+- TIBCO Flogo® **3.0.x** with the TIBCO Flogo® 3 VS Code extension and the MCP connector **3.0.5**
 - `curl` for `test.sh`; an MCP-capable client (for example GitHub Copilot in VS Code or Claude Desktop) if you want to try it interactively
 
 ## Run it
