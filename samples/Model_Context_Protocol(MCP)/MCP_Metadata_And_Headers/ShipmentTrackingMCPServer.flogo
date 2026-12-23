@@ -4,9 +4,7 @@
     "github.com/project-flogo/contrib/activity/noop",
     "github.com/tibco/flogo-general/src/app/General/activity/log",
     "github.com/project-flogo/contrib/activity/actreturn",
-    "github.com/tibco/flogo-mcp/src/app/MCP/trigger/mcpserver",
-    "github.com/project-flogo/contrib/function/coerce",
-    "github.com/project-flogo/contrib/function/string"
+    "github.com/tibco/flogo-mcp/src/app/MCP/trigger/mcpserver"
   ],
   "name": "ShipmentTrackingMCPServer",
   "description": "Backend MCP server for the partner shipment-tracking scenario. Requires an API key, reads the request metadata (_meta) and returns correlation and rate-limit HTTP response headers.",
@@ -16,8 +14,9 @@
   "tags": [],
   "triggers": [
     {
-      "id": "ShipmentTrackingServer",
       "ref": "#mcpserver",
+      "name": "flogo-mcp-mcpsever",
+      "description": "",
       "settings": {
         "serverName": "ShipmentTrackingBackend",
         "serverVersion": "1.0.0",
@@ -29,11 +28,20 @@
         "serverCertificate": "",
         "serverPrivateKey": "",
         "authType": "=$property[\"MCPServer.AUTH_TYPE\"]",
-        "authToken": "=$property[\"MCPServer.API_KEY\"]"
+        "authToken": "=$property[\"MCPServer.API_KEY\"]",
+        "jwtIssuer": "",
+        "jwtAudience": "",
+        "oauthIssuer": "",
+        "oauthJWKSURL": "",
+        "oauthAudience": "",
+        "oauthAuthorizationServers": "",
+        "oauthRequiredScopes": "",
+        "oauthResourceURL": ""
       },
+      "id": "ShipmentTrackingServer",
       "handlers": [
         {
-          "description": "Get the status of a shipment",
+          "description": "Returns the status of a shipment. Reads _meta, returns rate-limit and correlation response headers",
           "settings": {
             "handlerType": "Tool",
             "resourceUri": "",
@@ -69,8 +77,8 @@
             "reply": {
               "response": {
                 "type": "json",
-                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}",
-                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}}"
+                "value": "{\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"audience\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n        \"type\": \"string\"\r\n      }\r\n    },\r\n    \"priority\": {\r\n      \"type\": \"number\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n  }\r\n}",
+                "fe_metadata": "{\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"audience\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n        \"type\": \"string\"\r\n      }\r\n    },\r\n    \"priority\": {\r\n      \"type\": \"number\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n  }\r\n}"
               },
               "structuredContent": {
                 "type": "json",
@@ -95,7 +103,8 @@
                 "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}}"
               }
             }
-          }
+          },
+          "name": "GetShipmentStatusFlow"
         }
       ]
     }
@@ -142,7 +151,17 @@
                 "flowInfo": false,
                 "message": "=\"[ShipmentTracking] correlationId=\" + $flow._meta.correlationId + \" tenant=\" + $flow._meta.tenant + \" source=\" + $flow._meta.source + \" tracking=\" + $flow.arguments.tracking_number",
                 "logLevel": ""
-              }
+              },
+              "schemas": {
+                "input": {
+                  "dynamicLogFields": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                    "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+                  }
+                }
+              },
+              "feSchemaMap": {}
             }
           },
           {
@@ -173,7 +192,7 @@
                       "X-Request-Id": "=\"bk-\" + $flow._meta.correlationId",
                       "X-RateLimit-Limit": "=$flow._meta.tenant == \"acme-logistics\" ? \"1000\" : \"100\"",
                       "X-RateLimit-Remaining": "=$flow._meta.tenant == \"acme-logistics\" ? \"987\" : \"42\"",
-                      "X-Data-Freshness": "=\"cached-30s\""
+                      "X-Data-Freshness": "cached-30s"
                     }
                   }
                 }
@@ -189,12 +208,12 @@
               "type": "object",
               "schema": {
                 "type": "json",
-                "value": "{\"tracking_number\":{\"type\":\"string\"}}"
+                "value": "{\"tracking_number\":{\"type\":\"string\",\"description\":\"Shipment tracking number, e.g. TRK1001\"}}"
               }
             },
             {
               "name": "httpHeaders",
-              "type": "object"
+              "type": "params"
             },
             {
               "name": "_meta",
@@ -211,7 +230,7 @@
               "type": "object",
               "schema": {
                 "type": "json",
-                "value": "{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}"
+                "value": "{\"data\":{\"type\":\"string\"},\"audience\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"priority\":{\"type\":\"number\"},\"error\":{\"type\":\"string\"}}"
               }
             },
             {
@@ -232,8 +251,8 @@
             }
           ],
           "fe_metadata": {
-            "input": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"arguments\":{\"type\":\"object\",\"properties\":{\"tracking_number\":{\"type\":\"string\"}}},\"httpHeaders\":{\"type\":\"object\",\"properties\":{}},\"_meta\":{\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}}}}",
-            "output": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}}},\"structuredContent\":{\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}},\"httpResponseHeaders\":{\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"},\"X-Data-Freshness\":{\"type\":\"string\"}}}}}"
+            "input": "{\"type\":\"object\",\"title\":\"ShipmentTrackingServer\",\"properties\":{\"arguments\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"tracking_number\":{\"type\":\"string\",\"description\":\"Shipment tracking number, e.g. TRK1001\"}},\"required\":[\"tracking_number\"],\"additionalProperties\":false},\"httpHeaders\":{\"type\":\"params\"},\"_meta\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}},\"enablecoercing\":true}}}",
+            "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"audience\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"priority\":{\"type\":\"number\"},\"error\":{\"type\":\"string\"}}},\"structuredContent\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}},\"httpResponseHeaders\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"},\"X-Data-Freshness\":{\"type\":\"string\"}}}},\"required\":[\"response\"]}"
           }
         }
       }
@@ -253,7 +272,7 @@
     {
       "name": "MCPServer.API_KEY",
       "type": "string",
-      "value": "partner-demo-key-2026"
+      "value": "SECRET:KOxpfngs8CzgMCGkWk12zgm/tAAmIX8Rx5TedAY3B3t+JHLWCA=="
     }
   ],
   "connections": {},
@@ -263,7 +282,7 @@
       {
         "protocol": "http",
         "port": "9110",
-        "title": "MCPServer",
+        "title": "ShipmentTrackingServer",
         "type": "public"
       }
     ],

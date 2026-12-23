@@ -29,24 +29,34 @@ A logistics company exposes a **partner gateway** that lets customers track ship
 | 5 | **`_meta` of the request** | Backend and gateway triggers → output `_meta` (used in the `Log` and `Return` activities) |
 | 6 | **Custom HTTP response headers** returned from the flow | Backend and gateway `Return` → `httpResponseHeaders` |
 
-The backend additionally requires an **API key** (trigger *Authentication Type = API Key*). The gateway sends it as a per-call `Authorization: Bearer …` header, so the credential is applied by the flow mapping rather than the activity's Authentication Mode.
+The backend additionally requires an **API key** (trigger *Authentication Type = API Key*). The `CallBackend` activity is configured with Authentication Mode **Static Token** bound to the `Backend.API_KEY` app property, and the flow also maps the same key into the per-call `Authorization: Bearer …` header (see *Design time vs. runtime* below).
 
 ## Apps
 
 | App | Port | Role |
 |---|---|---|
 | `ShipmentTrackingMCPServer.flogo` | 9110 | Backend. Tool `get_shipment_status`. API-key protected. Returns demo data for `TRK1001` (in transit) and `TRK1002` (delivered); anything else is `NOT_FOUND`. Sets `X-Correlation-Id`, `X-Request-Id`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-Data-Freshness`. Rate limit is 1000 for tenant `acme-logistics`, otherwise 100. |
-| `PartnerGatewayMCPServer.flogo` | 9111 | Gateway. Tool `track_shipment`. No auth (add it for production — see [MCP_Server_Authentication](../MCP_Server_Authentication/)). Calls the backend and passes the correlation and rate-limit headers back to the partner. |
+| `PartnerGatewayMCPServer.flogo` | 9111 | Gateway. Tool `track_shipment`. Its own MCP Server trigger has no auth (add it for production — see [MCP_Server_Authentication](../MCP_Server_Authentication/)). Calls the backend and passes the correlation and rate-limit headers back to the partner. |
 
 ### App properties
 
 | Property | App | Default | Purpose |
 |---|---|---|---|
 | `MCPServer.PORT` / `FlogoMcpServer.PORT` | backend / gateway | 9110 / 9111 | Listen port |
-| `MCPServer.AUTH_TYPE`, `MCPServer.API_KEY` | backend | `API Key`, `partner-demo-key-2026` | **Demo key only** — replace it and keep the real value in a secret store |
+| `MCPServer.AUTH_TYPE`, `MCPServer.API_KEY` | backend | `API Key`, `partner-demo-key-2026` | **Demo key only.** Password-type property; replace it with your own key |
 | `Backend.ENDPOINT` | gateway | `http://localhost:9110/mcp` | Backend MCP URL |
 | `Backend.MCP_PROTOCOL_VERSION` | gateway | `2026-07-28` | One of `2026-07-28`, `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05` |
-| `Backend.API_KEY` | gateway | `partner-demo-key-2026` | Key sent in the `Authorization` header |
+| `Backend.API_KEY` | gateway | `partner-demo-key-2026` | Password-type property. Key used by the Static Token auth mode and sent in the `Authorization` header. Must match the backend's `MCPServer.API_KEY` |
+
+## Design time vs. runtime
+
+The MCP Client activity needs a **valid connection while you design**: the studio connects to the backend to list its tools and load the tool's input arguments and output schema (the `toolArguments` and `result` schemas on `CallBackend`). Because the backend requires an API key, the activity is set to Authentication Mode **Static Token** with the token bound to `Backend.API_KEY`, so the designer can authenticate against a running `ShipmentTrackingMCPServer`.
+
+At runtime the flow additionally maps `Authorization: Bearer <Backend.API_KEY>` in the `httpHeaders` input. A mapped `Authorization` header takes precedence over the Authentication Mode, so here both carry the same key; the mapping shows how a per-call header is supplied from the flow (for example to use a different credential per tenant).
+
+To redesign the gateway: start the backend first, check that the app properties `Backend.ENDPOINT` and `Backend.API_KEY` point at it with the right key, then reload the tool in the `CallBackend` activity.
+
+**API keys are password-type app properties.** `MCPServer.API_KEY` (backend) and `Backend.API_KEY` (gateway) are shown as password fields in the app properties; type your own key there (use the eye icon to check what you entered). Both must hold the same value.
 
 ## Prerequisites
 
@@ -99,12 +109,12 @@ An unsupported value stops the app at start-up and lists the allowed versions.
 
 ### What goes over the wire
 
-Verified with a logging proxy placed between the gateway and the backend (`Backend.ENDPOINT` overridden): with the protocol version set to `2025-06-18`, the gateway sends `initialize` with `protocolVersion: 2025-06-18`, then every later request carries `Mcp-Protocol-Version: 2025-06-18`. The `tools/call` request carries `_meta` `{correlationId, tenant, source: "partner-gateway"}` and the headers `Authorization: Bearer <key>`, `X-Correlation-Id` and `X-Tenant-Id`. The first `initialize` request of a session was observed without the `Authorization` header, followed by an authenticated `initialize` with it; the call succeeds.
+Verified with a logging proxy placed between the gateway and the backend (`Backend.ENDPOINT` overridden): with the protocol version set to `2025-06-18`, the gateway sends `initialize` with `protocolVersion: 2025-06-18`, then every later request carries `Mcp-Protocol-Version: 2025-06-18`. The `tools/call` request carries `_meta` `{correlationId, tenant, source: "partner-gateway"}` and the headers `Authorization: Bearer <key>`, `X-Correlation-Id` and `X-Tenant-Id`. (This check was done with the activity's Authentication Mode set to None, before Static Token was added for design time.)
 
 ## Things to know
 
 - **Reserved headers.** `Mcp-*` headers and transport headers (`Host`, `Content-Length`, …) cannot be set from the flow on requests; `Mcp-*` and `Access-Control-*` cannot be set on responses.
-- **`Authorization` mapped in `httpHeaders`** replaces the value from the activity's Authentication Mode, and is also used for the session handshake.
+- **`Authorization` mapped in `httpHeaders`** replaces the value from the activity's Authentication Mode, and is also used for the session handshake. This sample sets both to the same key.
 - **Response headers must be set before anything is streamed.** If the flow has already sent a log message, an elicitation request or a sampling request to the client, response headers can no longer be sent.
 - **Redirects.** The client refuses to follow a redirect to a different origin, so a header such as `Authorization` is never forwarded to another host.
 - **Typed result.** The tool returns `structuredContent` (with an output schema). The text content of the result is the same JSON serialized as a string, so text-only clients still get the shipment data.
