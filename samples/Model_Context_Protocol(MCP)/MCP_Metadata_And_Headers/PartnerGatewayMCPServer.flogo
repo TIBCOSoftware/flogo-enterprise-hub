@@ -1,0 +1,422 @@
+{
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-mcp/src/app/MCP/activity/mcpclient",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/tibco/flogo-mcp/src/app/MCP/trigger/mcpserver"
+  ],
+  "name": "PartnerGatewayMCPServer",
+  "description": "Partner-facing MCP gateway for shipment tracking. Receives the partner's request metadata (_meta), calls the backend MCP server with an MCP Client activity (protocol version, _meta, custom request headers), reads the backend's HTTP response headers and returns them to the partner.",
+  "version": "1.0.0",
+  "type": "flogo:app",
+  "appModel": "1.1.1",
+  "tags": [],
+  "triggers": [
+    {
+      "ref": "#mcpserver",
+      "name": "flogo-mcp-mcpsever",
+      "description": "",
+      "settings": {
+        "serverName": "PartnerGateway",
+        "serverVersion": "1.0.0",
+        "serverType": "HTTP",
+        "serverPort": "=$property[\"FlogoMcpServer.PORT\"]",
+        "statelessServer": true,
+        "serverEndpointPath": "/mcp",
+        "enableTLS": false,
+        "serverCertificate": "",
+        "serverPrivateKey": "",
+        "authType": "None",
+        "authToken": "",
+        "jwtIssuer": "",
+        "jwtAudience": "",
+        "oauthIssuer": "",
+        "oauthJWKSURL": "",
+        "oauthAudience": "",
+        "oauthAuthorizationServers": "",
+        "oauthRequiredScopes": "",
+        "oauthResourceURL": ""
+      },
+      "id": "PartnerGatewayServer",
+      "handlers": [
+        {
+          "description": "Calls the ShipmentTracking backend through the MCP Client activity",
+          "settings": {
+            "handlerType": "Tool",
+            "resourceUri": "",
+            "handlerName": "track_shipment",
+            "handlerDescription": "Get the status of a shipment by tracking number. The gateway forwards the partner's _meta (correlationId, tenant) to the backend and returns the rate-limit headers.",
+            "toolTitle": "Track Shipment",
+            "readOnlyToolHint": true,
+            "destructiveToolHint": false,
+            "idempotentToolHint": true,
+            "openWorldToolHint": false,
+            "scope": ""
+          },
+          "action": {
+            "ref": "github.com/project-flogo/flow",
+            "settings": {
+              "flowURI": "res://flow:TrackShipmentFlow"
+            },
+            "input": {
+              "arguments": "=$.arguments",
+              "httpHeaders": "=$.httpHeaders",
+              "_meta": "=$._meta"
+            },
+            "output": {
+              "response": "=$.response",
+              "structuredContent": "=$.structuredContent",
+              "httpResponseHeaders": "=$.httpResponseHeaders"
+            }
+          },
+          "reply": {
+            "outputSchema": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}}"
+          },
+          "schemas": {
+            "reply": {
+              "response": {
+                "type": "json",
+                "value": "{\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"audience\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n        \"type\": \"string\"\r\n      }\r\n    },\r\n    \"priority\": {\r\n      \"type\": \"number\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n  }\r\n}",
+                "fe_metadata": "{\r\n  \"type\": \"object\",\r\n  \"properties\": {\r\n    \"data\": {\r\n      \"type\": \"string\"\r\n    },\r\n    \"audience\": {\r\n      \"type\": \"array\",\r\n      \"items\": {\r\n        \"type\": \"string\"\r\n      }\r\n    },\r\n    \"priority\": {\r\n      \"type\": \"number\"\r\n    },\r\n    \"error\": {\r\n      \"type\": \"string\"\r\n    }\r\n  }\r\n}"
+              },
+              "structuredContent": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}}"
+              },
+              "httpResponseHeaders": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Backend-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Backend-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"}}}"
+              }
+            },
+            "output": {
+              "arguments": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"tracking_number\":{\"type\":\"string\",\"description\":\"Shipment tracking number, e.g. TRK1001\"}},\"required\":[\"tracking_number\"],\"additionalProperties\":false}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"tracking_number\":{\"type\":\"string\",\"description\":\"Shipment tracking number, e.g. TRK1001\"}},\"required\":[\"tracking_number\"],\"additionalProperties\":false}"
+              },
+              "_meta": {
+                "type": "json",
+                "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}}",
+                "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}}"
+              }
+            }
+          },
+          "name": "TrackShipmentFlow"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "flow:TrackShipmentFlow",
+      "data": {
+        "name": "TrackShipmentFlow",
+        "description": "Calls the ShipmentTracking backend through the MCP Client activity",
+        "links": [
+          {
+            "id": 1,
+            "from": "StartActivity",
+            "to": "LogIncoming",
+            "type": "label",
+            "label": "StartActivity to LogIncoming"
+          },
+          {
+            "id": 2,
+            "from": "LogIncoming",
+            "to": "CallBackend",
+            "type": "label",
+            "label": "LogIncoming to CallBackend"
+          },
+          {
+            "id": 3,
+            "from": "CallBackend",
+            "to": "LogBackend",
+            "type": "label",
+            "label": "CallBackend to LogBackend"
+          },
+          {
+            "id": 4,
+            "from": "LogBackend",
+            "to": "Return",
+            "type": "label",
+            "label": "LogBackend to Return"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "StartActivity",
+            "name": "StartActivity",
+            "description": "NoOp Activity",
+            "activity": {
+              "ref": "#noop"
+            }
+          },
+          {
+            "id": "LogIncoming",
+            "name": "LogIncoming",
+            "description": "Log the _meta the partner sent to the gateway",
+            "activity": {
+              "ref": "#log",
+              "input": {
+                "Log Level": "INFO",
+                "flowInfo": false,
+                "message": "=\"[Gateway] partner request correlationId=\" + $flow._meta.correlationId + \" tenant=\" + $flow._meta.tenant + \" tracking=\" + $flow.arguments.tracking_number",
+                "logLevel": "",
+                "loggerName": "",
+                "fieldPrefix": ""
+              },
+              "schemas": {
+                "input": {
+                  "dynamicLogFields": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                    "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+                  }
+                }
+              },
+              "feSchemaMap": {}
+            }
+          },
+          {
+            "id": "CallBackend",
+            "name": "CallBackend",
+            "description": "MCP Client activity: protocol version, _meta, custom request headers, response headers",
+            "activity": {
+              "ref": "#mcpclient",
+              "settings": {
+                "clientName": "PartnerGatewayClient",
+                "clientVersion": "1.0.0",
+                "transportType": "Streamable-HTTP",
+                "command": "",
+                "commandArgs": "",
+                "endpoint": "=$property[\"Backend.ENDPOINT\"]",
+                "authMode": "Static Token",
+                "staticToken": "=$property[\"Backend.API_KEY\"]",
+                "authorizationConn": "",
+                "timeout": 30,
+                "toolName": "get_shipment_status",
+                "responseType": "JSON",
+                "protocolVersion": "=$property[\"Backend.MCP_PROTOCOL_VERSION\"]"
+              },
+              "input": {
+                "toolArguments": {
+                  "mapping": {
+                    "tracking_number": "=$flow.arguments.tracking_number"
+                  }
+                },
+                "_meta": {
+                  "mapping": {
+                    "correlationId": "=$flow._meta.correlationId",
+                    "tenant": "=$flow._meta.tenant",
+                    "source": "partner-gateway"
+                  }
+                },
+                "httpHeaders": {
+                  "mapping": {
+                    "Authorization": "=\"Bearer \" + $property[\"Backend.API_KEY\"]",
+                    "X-Correlation-Id": "=$flow._meta.correlationId",
+                    "X-Tenant-Id": "=$flow._meta.tenant"
+                  }
+                }
+              },
+              "output": {
+                "isError": false
+              },
+              "schemas": {
+                "input": {
+                  "_meta": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}}",
+                    "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}}"
+                  },
+                  "httpHeaders": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"Authorization\":{\"type\":\"string\"},\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Tenant-Id\":{\"type\":\"string\"}}}",
+                    "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"Authorization\":{\"type\":\"string\"},\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Tenant-Id\":{\"type\":\"string\"}}}"
+                  },
+                  "toolArguments": {
+                    "type": "json",
+                    "value": "{\"type\":\"object\",\"properties\":{\"tracking_number\":{\"description\":\"Shipment tracking number, e.g. TRK1001\",\"type\":\"string\"}},\"required\":[\"tracking_number\"],\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"additionalProperties\":false}",
+                    "fe_metadata": "{\"type\":\"object\",\"properties\":{\"tracking_number\":{\"description\":\"Shipment tracking number, e.g. TRK1001\",\"type\":\"string\"}},\"required\":[\"tracking_number\"],\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"additionalProperties\":false}"
+                  }
+                },
+                "output": {
+                  "responseJSONSchema": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}}",
+                    "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}}"
+                  },
+                  "httpResponseHeaders": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"},\"X-Data-Freshness\":{\"type\":\"string\"}}}",
+                    "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"},\"X-Data-Freshness\":{\"type\":\"string\"}}}"
+                  },
+                  "result": {
+                    "type": "json",
+                    "value": "{\"type\":\"object\",\"properties\":{\"carrier\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"trackingNumber\":{\"type\":\"string\"}},\"$schema\":\"http://json-schema.org/draft-04/schema#\"}",
+                    "fe_metadata": "{\"type\":\"object\",\"properties\":{\"carrier\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"trackingNumber\":{\"type\":\"string\"}},\"$schema\":\"http://json-schema.org/draft-04/schema#\"}"
+                  }
+                }
+              },
+              "feSchemaMap": {}
+            }
+          },
+          {
+            "id": "LogBackend",
+            "name": "LogBackend",
+            "description": "Log the HTTP response headers read back from the backend",
+            "activity": {
+              "ref": "#log",
+              "input": {
+                "Log Level": "INFO",
+                "flowInfo": false,
+                "message": "=\"[Gateway] backend answered \" + $activity[CallBackend].result.status + \", request id \" + $activity[CallBackend].httpResponseHeaders[\"X-Request-Id\"] + \", rate limit remaining \" + $activity[CallBackend].httpResponseHeaders[\"X-RateLimit-Remaining\"] + \"/\" + $activity[CallBackend].httpResponseHeaders[\"X-RateLimit-Limit\"]",
+                "logLevel": "",
+                "loggerName": "",
+                "fieldPrefix": ""
+              },
+              "schemas": {
+                "input": {
+                  "dynamicLogFields": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}",
+                    "fe_metadata": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"fields\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"},\"value\":{\"type\":\"string\"}},\"required\":[\"name\",\"value\"]}}}}"
+                  }
+                }
+              },
+              "feSchemaMap": {}
+            }
+          },
+          {
+            "id": "Return",
+            "name": "Return",
+            "description": "Return the status and pass the backend headers on",
+            "activity": {
+              "ref": "#actreturn",
+              "settings": {
+                "mappings": {
+                  "response": {
+                    "mapping": {
+                      "data": "=\"Shipment \" + $activity[CallBackend].result.trackingNumber + \": \" + $activity[CallBackend].result.status"
+                    }
+                  },
+                  "structuredContent": {
+                    "mapping": {
+                      "trackingNumber": "=$activity[CallBackend].result.trackingNumber",
+                      "status": "=$activity[CallBackend].result.status",
+                      "carrier": "=$activity[CallBackend].result.carrier",
+                      "location": "=$activity[CallBackend].result.location",
+                      "estimatedDelivery": "=$activity[CallBackend].result.estimatedDelivery"
+                    }
+                  },
+                  "httpResponseHeaders": {
+                    "mapping": {
+                      "X-Correlation-Id": "=$flow._meta.correlationId",
+                      "X-Backend-Request-Id": "=$activity[CallBackend].httpResponseHeaders[\"X-Request-Id\"]",
+                      "X-RateLimit-Limit": "=$activity[CallBackend].httpResponseHeaders[\"X-RateLimit-Limit\"]",
+                      "X-RateLimit-Remaining": "=$activity[CallBackend].httpResponseHeaders[\"X-RateLimit-Remaining\"]"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjUwLCJ5Ijo1MH0sIkxvZ0luY29taW5nIjp7IngiOjI1MCwieSI6NTB9LCJDYWxsQmFja2VuZCI6eyJ4Ijo0NTAsInkiOjUwfSwiTG9nQmFja2VuZCI6eyJ4Ijo2NTAsInkiOjUwfSwiUmV0dXJuIjp7IngiOjg1MCwieSI6NTB9fQ==",
+        "metadata": {
+          "input": [
+            {
+              "name": "arguments",
+              "type": "object",
+              "schema": {
+                "type": "json",
+                "value": "{\"tracking_number\":{\"type\":\"string\",\"description\":\"Shipment tracking number, e.g. TRK1001\"}}"
+              }
+            },
+            {
+              "name": "httpHeaders",
+              "type": "params"
+            },
+            {
+              "name": "_meta",
+              "type": "object",
+              "schema": {
+                "type": "json",
+                "value": "{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}}"
+              }
+            }
+          ],
+          "output": [
+            {
+              "name": "response",
+              "type": "object",
+              "schema": {
+                "type": "json",
+                "value": "{\"data\":{\"type\":\"string\"},\"audience\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"priority\":{\"type\":\"number\"},\"error\":{\"type\":\"string\"}}"
+              }
+            },
+            {
+              "name": "structuredContent",
+              "type": "object",
+              "schema": {
+                "type": "json",
+                "value": "{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}"
+              }
+            },
+            {
+              "name": "httpResponseHeaders",
+              "type": "object",
+              "schema": {
+                "type": "json",
+                "value": "{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Backend-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"}}"
+              }
+            }
+          ],
+          "fe_metadata": {
+            "input": "{\"type\":\"object\",\"title\":\"PartnerGatewayServer\",\"properties\":{\"arguments\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"tracking_number\":{\"type\":\"string\",\"description\":\"Shipment tracking number, e.g. TRK1001\"}},\"required\":[\"tracking_number\"],\"additionalProperties\":false},\"httpHeaders\":{\"type\":\"params\"},\"_meta\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"correlationId\":{\"type\":\"string\"},\"tenant\":{\"type\":\"string\"},\"source\":{\"type\":\"string\"}},\"enablecoercing\":true}}}",
+            "output": "{\"type\":\"object\",\"title\":\"Inputs\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"data\":{\"type\":\"string\"},\"audience\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"priority\":{\"type\":\"number\"},\"error\":{\"type\":\"string\"}}},\"structuredContent\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"trackingNumber\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"carrier\":{\"type\":\"string\"},\"location\":{\"type\":\"string\"},\"estimatedDelivery\":{\"type\":\"string\"}}},\"httpResponseHeaders\":{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"X-Correlation-Id\":{\"type\":\"string\"},\"X-Backend-Request-Id\":{\"type\":\"string\"},\"X-RateLimit-Limit\":{\"type\":\"string\"},\"X-RateLimit-Remaining\":{\"type\":\"string\"}}}},\"required\":[\"response\"]}"
+          }
+        }
+      }
+    }
+  ],
+  "properties": [
+    {
+      "name": "FlogoMcpServer.PORT",
+      "type": "string",
+      "value": "9111"
+    },
+    {
+      "name": "Backend.ENDPOINT",
+      "type": "string",
+      "value": "http://localhost:9110/mcp"
+    },
+    {
+      "name": "Backend.MCP_PROTOCOL_VERSION",
+      "type": "string",
+      "value": "2026-07-28"
+    },
+    {
+      "name": "Backend.API_KEY",
+      "type": "string",
+      "value": "SECRET:h6u23t/bzmqutiOkmK/m0JlWno60n9OHC+DR7cSM87G2EKIBLw=="
+    }
+  ],
+  "connections": {},
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1tY3Avc3JjL2FwcC9NQ1AiLCJpZCI6Ik1DUCIsInZlcnNpb24iOiIxLjAuNSIsInRhZyI6IjEuMC41LWIyNSIsIm5hbWUiOiJNb2RlbCBDb250ZXh0IFByb3RvY29sIChNQ1ApIiwiczNsb2NhdGlvbiI6IlRpYmNvL01DUCIsImlzVXNlckV4dGVuc2lvbiI6ZmFsc2V9LHsicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIxLjYuMTkiLCJ0YWciOiIxLjYuMTktYjgyNCIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0=",
+  "metadata": {
+    "endpoints": [
+      {
+        "protocol": "http",
+        "port": "9111",
+        "title": "PartnerGatewayServer",
+        "type": "public"
+      }
+    ],
+    "flogoVersion": "2.26.10"
+  }
+}
