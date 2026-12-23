@@ -52,7 +52,7 @@ Store rules (all amounts in USD):
 
 ## Prerequisites
 
-- VS Code with the **TIBCO Flogo® Extension for Visual Studio Code (Flogo 3)**, 3.0.2 or later
+- VS Code with the **TIBCO Flogo® Extension for Visual Studio Code (Flogo 3)**, 3.0.3 or later
 - PostgreSQL 14 or later, with `psql`
 - An MCP client to try the tools (for example VS Code Copilot Chat in agent mode, or the MCP Inspector)
 
