@@ -2,7 +2,7 @@
 
 Build and deploy **MCP servers** with **TIBCO Flogo® 3** — the low-code way to expose enterprise business data and operations as AI-accessible tools. These samples demonstrate how to create MCP servers that AI agents (Claude Desktop, GitHub Copilot, Cursor, custom LLM apps) can discover and call using natural language, turning any integration flow into an AI-ready tool with zero boilerplate.
 
-> These are the **Flogo 3** versions of the MCP samples. Each sample is a folder-based Flogo 3 project (a folder containing `app.fgmd`, `app.fgprops`, `flows/`, `triggers/`, and `connections/`) rather than a single `.flogo` file.
+> These are the **Flogo 3** versions of the MCP samples (the Flogo 2.x versions are in the [parent folder](../README.md)). Each sample is a folder-based Flogo 3 project (a folder containing `app.fgmd`, `app.fgprops`, `flows/`, `triggers/`, and `connections/`) rather than a single `.flogo` file.
 
 ---
 

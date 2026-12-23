@@ -4,6 +4,8 @@ Build and deploy **MCP servers** with **TIBCO Flogo®** — the low-code way to 
 
 New here? See the **[Suggested Learning Order](#suggested-learning-order)**, or jump to the **[Sample Catalog](#sample-catalog)** to pick a sample by industry vertical.
 
+> **Using Flogo 3?** Every sample here is also available as a Flogo 3 project in [`Flogo3x/`](./Flogo3x/README.md).
+
 ---
 
 ## Sample Catalog
